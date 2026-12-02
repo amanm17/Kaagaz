@@ -64,10 +64,14 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
   const toast = useToast()
 
   const [loadIssue, setLoadIssue] = useState(null)
+  const booksRef = useRef(null)
+  booksRef.current = books
   useEffect(() => {
     const onBlocked = () => setLoadIssue('blocked')
     window.addEventListener('kz-db-blocked', onBlocked)
-    return () => window.removeEventListener('kz-db-blocked', onBlocked)
+    // if the desk still hasn't opened after a few seconds, say so instead of looking empty
+    const t = window.setTimeout(() => setLoadIssue((cur) => cur || (booksRef.current === null ? 'blocked' : null)), 3500)
+    return () => { window.removeEventListener('kz-db-blocked', onBlocked); window.clearTimeout(t) }
   }, [])
 
   const load = useCallback(async () => {
