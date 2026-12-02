@@ -1,0 +1,18 @@
+{
+  "name": "Kaagaz — your reading desk",
+  "short_name": "Kaagaz",
+  "description": "Turn PDFs and ebooks into personal books that stay on your device.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b0f0a",
+  "theme_color": "#1b0f0a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "/", "accept": { "application/pdf": [".pdf"], "application/epub+zip": [".epub"], "text/markdown": [".md"], "text/plain": [".txt"], "application/vnd.comicbook+zip": [".cbz"] } }
+  ]
+}

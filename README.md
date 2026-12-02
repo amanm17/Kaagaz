@@ -1,115 +1,64 @@
 # Kaagaz
 
-Kaagaz is a static, local-first PDF book reader that turns user-uploaded PDFs into personal books. PDFs remain on the user’s device. Notes, highlights, underlines, bookmarks, custom bookmark images, reading progress, PDF brightness, and interface settings are stored locally in IndexedDB through Dexie.
+Kaagaz is a local-first reading desk. Drop in a book and it becomes a personal copy you can highlight, annotate, bookmark and come back to. Everything (files, highlights, notes, progress, notebooks) is stored in this browser's IndexedDB. Nothing is uploaded.
 
-## What is included
+## What it reads
 
-- React + Vite static app
-- PDF.js browser rendering
-- IndexedDB/Dexie local persistence
-- Local PDF fingerprinting
-- Local PDF file storage for reopening from the same browser
-- One-page and two-page reading views
-- Toggleable natural page-turn effect
-- Trackpad two-finger horizontal swipe support
-- Touchscreen swipe support
-- Optional page navigation arrows, hidden by default
-- Progress percentage with toggle
-- Left or bottom toolbar position
-- Minimal bubble-style toolbar controls
-- PDF brightness/dimming overlay slider
-- Text highlights
-- Text underlines
-- Page-level notes
-- Capture edited page/spread as PNG with highlights and underlines included
-- Multiple bookmarks
-- Botanical bookmark presets
-- Custom image bookmarks
-- Bookmark add/remove flow
-- Local library deletion with confirmation that wipes the reading layer
-- Dark-academia walnut/chestnut visual identity
+| Format | Layout | Notes |
+| --- | --- | --- |
+| PDF | Fixed pages | Text selection, search, outline, thumbnails (pdf.js) |
+| EPUB | Reflowable | EPUB 2 & 3, table of contents, internal links, cover art |
+| Markdown (.md) | Reflowable | Split into chapters at headings |
+| Plain text (.txt) | Reflowable | Detects "Chapter …" headings, otherwise splits into parts |
+| CBZ comics | Fixed pages | Images in natural order |
+| Images (PNG, JPG, WebP, GIF, AVIF) | Fixed page | Single-page "book" |
 
-## Install locally
+Each format is behind one small adapter in `src/lib/docs/`. Adding a new format means writing one `open…()` function that returns either a fixed-layout or reflow document.
+
+## Features
+
+**Desk (library)**: drop files anywhere, multi-file import, search, filter and sort, "pick up where you left off", finished stamps, generated covers, rename/remove with undo.
+
+**Reader**
+- Select text for a floating menu: six highlight colours, four underline styles, margin notes, copy, find in book
+- Pages only: mark an area (`A`) and pin sticky notes anywhere (`N`)
+- Contents with chapters and page thumbnails, full-text search, bookmarks with pressed-flower keepsakes or your own image
+- One or two pages, fit page/width/zoom, sepia/night page tones, dimming
+- EPUB/text: typeface, size, spacing, margins, justification, paper/sepia/night
+- Curl/slide/no page turns, swipe and trackpad turning, scrubbable progress bar
+- Undo/redo for every annotation, export annotations to Markdown, save a page as PNG
+- Reading time per book, focus timer, focus mode (full screen)
+- `⌘/Ctrl K` command palette and `?` keyboard shortcut sheet everywhere
+
+**Notebooks**: ruled/dotted/grid/plain paper in five shades, cloth covers, Tiptap rich-text editor (headings, lists, checklists, quotes, code, tables, images, links, colours, highlights, fonts, sizes, alignment), `/` block menu, selection toolbar, Markdown shortcuts, floating text boxes, one/two-page view, page grid, duplicate/delete page with undo, print/PDF and HTML export. Notebooks written in older Kaagaz builds are migrated automatically.
+
+## Design
+
+Paper-first: warm cream canvas, chocolate ink, tangerine accents, outlined "paper sticker" buttons and ruled index cards. The original walnut desk lives on as a dark theme (moon button). All tokens are in `src/styles/tokens.css`.
+
+## Project layout
+
+```
+src/
+  App.jsx               routes: library / reader / notebook (lazy loaded)
+  db/indexedDb.js       Dexie schema (v4) + snapshot/restore helpers for undo
+  lib/files.js          format detection, hashing, image helpers
+  lib/docs/             format adapters (pdf, epub, text/markdown, comic/image)
+  lib/importBooks.js    import pipeline (fingerprint, metadata, cover)
+  library/              desk, shelf, notebook creator, original artwork
+  reader/               Reader shell, FixedView, ReflowView, panels, selection menu
+  notebook/             NotebookEditor, PageEditor (Tiptap), toolbar, slash menu, migration
+  ui/                   dialogs, toasts, popovers, command palette, hotkeys, Esc layers
+  styles/               tokens, base, motion, library, reader, notebook, covers
+```
+
+## Develop
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
+npm run build      # outputs dist/
+npm run tauri:dev  # desktop shell (optional)
 ```
 
-Open the local Vite URL shown in the terminal, usually:
-
-```text
-http://localhost:5173/
-```
-
-## Build
-
-```bash
-npm run build
-```
-
-The production output is generated in:
-
-```text
-dist
-```
-
-## Cloudflare Pages deployment
-
-1. Push this project to a GitHub repository.
-2. In Cloudflare Pages, create a new project and connect the repository.
-3. Use these settings:
-
-```text
-Framework preset: Vite
-Build command: npm run build
-Output directory: dist
-```
-
-4. Deploy.
-
-## Local-first privacy model
-
-Kaagaz deliberately does not export annotated PDFs in this pilot. Annotations remain as a private overlay on the user’s device. The original PDF remains clean and shareable.
-
-When a book is removed from the welcome page, Kaagaz asks for confirmation and then deletes the local reading layer for that PDF from IndexedDB: annotations, highlights, underlines, notes, bookmarks, custom bookmark images, and progress. It does not delete the original file from the user’s computer.
-
-## Usage notes
-
-- For best highlighting and underlining, use Reader Mode / one-page view.
-- Two-page view is designed for book-like reading and still supports annotations.
-- Trackpad navigation works through horizontal two-finger swipes.
-- Touch navigation works through left/right swipes.
-- Navigation arrows are hidden by default and can be enabled from the toolbar.
-- The capture button downloads a PNG of the current page or spread with visible highlights and underlines.
-
-## Interaction notes
-
-This build includes:
-
-- Floating Kaagaz/logo/document/page/progress elements instead of a fixed top bar.
-- Hover labels for the minimal bubble toolbar tools.
-- One-page and two-page reading views.
-- Keyboard page navigation using Arrow Left / Arrow Right, Page Up / Page Down, and Space.
-- Trackpad horizontal swipe and touchscreen swipe navigation.
-- Improved private overlay highlighting and underlining using the PDF text layer.
-- Book jacket backgrounds: walnut, oxblood, forest, midnight, and a custom image upload.
-- Library front-page thumbnails generated locally after a PDF is opened.
-- Animated book-opening transition from the welcome library into the reader.
-
-Annotations remain private local overlay data in IndexedDB. The original PDF is not altered or uploaded.
-
-## Latest interaction patch
-
-This package includes the latest reader/editor patch:
-
-- reliable canvas rendering even when the text layer is unavailable
-- selectable invisible text layer for highlight and underline overlays
-- highlight and underline buttons preserve selection on click
-- keyboard page navigation: Right/PageDown/Space and Left/PageUp
-- trackpad horizontal swipe and touchscreen swipe page navigation
-- right-side vertical zoom control with Fit toggle
-- single compact Book Jacket button that expands to Walnut, Oxblood, Forest, Midnight, and custom image
-- toolbar auto-hide after inactivity plus manual hide/show
-
-For highlighting or underlining: select text directly on the PDF page, then click a colour dot or the underlined U tool. The marks are stored locally as overlays and do not modify the source PDF.
+Deploy `dist/` as a static site (Cloudflare Pages/Workers: build `npm run build`, output `dist`).

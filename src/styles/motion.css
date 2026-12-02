@@ -1,0 +1,31 @@
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px) scale(0.94); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes drop-bob { to { transform: translateY(-6px) rotate(-0.6deg); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes tilt-in { from { opacity: 0; transform: translate(80px, 90px) rotate(32deg); } }
+@keyframes float-slow { 50% { transform: translateY(-8px) rotate(var(--rot, 0deg)); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+
+/* Page turns */
+@keyframes turn-next-out { to { transform: perspective(2200px) rotateY(-14deg) translateX(-4%); opacity: 0; } }
+@keyframes turn-next-in { from { transform: perspective(2200px) rotateY(10deg) translateX(5%); opacity: 0; } }
+@keyframes turn-prev-in { from { transform: perspective(2200px) rotateY(-10deg) translateX(-5%); opacity: 0; } }
+@keyframes slide-next-in { from { transform: translateX(36px); opacity: 0; } }
+@keyframes slide-prev-in { from { transform: translateX(-36px); opacity: 0; } }
+@keyframes book-open {
+  0% { transform: scale(1); }
+  60% { transform: scale(1.04) rotateY(-12deg); }
+  100% { transform: scale(1.6) rotateY(-30deg); opacity: 0; }
+}
+@keyframes view-in { from { opacity: 0; transform: scale(0.985); } }
+
+.view-enter { animation: view-in var(--t-slow) var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

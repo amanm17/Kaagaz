@@ -1,0 +1,85 @@
+/* Kaagaz design tokens — the walnut reading desk */
+
+:root,
+[data-theme='walnut'] {
+  --canvas: #1b0f0a;
+  --card: #2a1a12;
+  --card-2: #34211a;
+  --band: rgba(243, 230, 200, 0.07);
+  --sunk: rgba(243, 230, 200, 0.06);
+  --ink: #f3e6c8;
+  --ink-soft: #e1cfaa;
+  --muted: #bfa77d;
+  --rule: rgba(176, 138, 71, 0.18);
+  --rule-strong: rgba(176, 138, 71, 0.34);
+  --outline: rgba(176, 138, 71, 0.45);
+  --accent: #d7b56a;
+  --accent-ink: #e8c987;
+  --accent-soft: rgba(215, 181, 106, 0.16);
+  --brass: #b08a47;
+  --brass-hi: #e2c27a;
+  --paper: #f3e6c8;
+  --paper-soft: #efe0bd;
+  --paper-ink: #21170f;
+  --sepia: #6b4a2e;
+  --rose-dust: #b77a78;
+  --olive: #6f7352;
+  --danger: #e8806a;
+  --success: #9fd1a6;
+  --scrim: rgba(8, 4, 2, 0.6);
+  --glass: rgba(27, 15, 10, 0.62);
+  --glass-strong: rgba(22, 11, 7, 0.82);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 20px 45px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 26px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(176, 138, 71, 0.18);
+  --shadow-page: 0 46px 96px rgba(0, 0, 0, 0.54), 0 0 0 1px rgba(93, 57, 30, 0.28);
+  --desk: radial-gradient(circle at 20% 12%, rgba(176, 138, 71, 0.18), transparent 26%), radial-gradient(circle at 84% 18%, rgba(112, 65, 35, 0.32), transparent 28%), linear-gradient(135deg, #1b0f0a, #2a1a12 38%, #160b07);
+  color-scheme: dark;
+}
+
+:root {
+  --serif: Georgia, 'Times New Roman', serif;
+  --display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --hand: Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+  --r-pill: 999px;
+
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 0.72, 0.18, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t-fast: 0.15s;
+  --t: 0.22s;
+  --t-slow: 0.42s;
+
+  --z-desk: 1;
+  --z-chrome: 40;
+  --z-panel: 60;
+  --z-pop: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+/* Desk backgrounds — shared by the library and book jackets */
+.desk-walnut { background: var(--desk); }
+.desk-oxblood { background: radial-gradient(circle at 22% 12%, rgba(176, 138, 71, 0.16), transparent 28%), linear-gradient(135deg, #2b0f0e, #5b1d18 48%, #1b0f0a); }
+.desk-forest { background: radial-gradient(circle at 70% 20%, rgba(176, 138, 71, 0.14), transparent 28%), linear-gradient(135deg, #10180f, #2e4326 48%, #130f0a); }
+.desk-midnight { background: radial-gradient(circle at 30% 20%, rgba(176, 138, 71, 0.14), transparent 28%), linear-gradient(135deg, #10131f, #232942 48%, #0d0b10); }
+.desk-chestnut { background: radial-gradient(circle at 76% 14%, rgba(226, 194, 122, 0.18), transparent 30%), linear-gradient(135deg, #3a2114, #6a3b20 50%, #26140b); }
+.desk-plum { background: radial-gradient(circle at 24% 16%, rgba(215, 181, 106, 0.14), transparent 28%), linear-gradient(135deg, #1d1020, #3d2240 50%, #120a14); }
+.desk-custom { background-size: cover; background-position: center; background-color: #1b0f0a; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0.01s; --t: 0.01s; --t-slow: 0.01s; }
+}
