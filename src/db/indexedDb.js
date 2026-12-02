@@ -44,6 +44,17 @@ db.version(5).stores({
   inks: 'id, bookId, updatedAt',
 })
 
+// A newer Kaagaz opened in another tab: step aside so it can upgrade the database.
+db.on('versionchange', () => {
+  db.close()
+  if (typeof window !== 'undefined') window.location.reload()
+  return false
+})
+// This tab needs to upgrade but an older tab is still holding the database.
+db.on('blocked', () => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kz-db-blocked'))
+})
+
 export async function saveSetting(key, value) {
   await db.settings.put({ key, value, updatedAt: Date.now() })
 }

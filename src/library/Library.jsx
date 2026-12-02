@@ -63,7 +63,22 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
   const dialog = useDialog()
   const toast = useToast()
 
+  const [loadIssue, setLoadIssue] = useState(null)
+  useEffect(() => {
+    const onBlocked = () => setLoadIssue('blocked')
+    window.addEventListener('kz-db-blocked', onBlocked)
+    return () => window.removeEventListener('kz-db-blocked', onBlocked)
+  }, [])
+
   const load = useCallback(async () => {
+    try { await loadInner() } catch (err) {
+      console.error('Kaagaz could not read the desk', err)
+      setLoadIssue(err?.message || 'unknown')
+      setBooks((b) => b || [])
+    }
+  }, [])
+
+  const loadInner = useCallback(async () => {
     const [b, n, bms, assets, settings] = await Promise.all([
       db.books.toArray(), db.notebooks.toArray(), db.bookmarks.toArray(),
       db.assets.where('kind').equals('bookmark-image').toArray(), db.bookSettings.toArray(),
@@ -81,6 +96,7 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
     setJackets(Object.fromEntries(settings.map((s) => [s.bookId, s.jacket])))
     setBooks(b)
     setNotebooks(n)
+    setLoadIssue(null)
     setStudy(await studySummary())
   }, [])
 
@@ -260,6 +276,14 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
         </div>
       )}
 
+      {loadIssue && (
+        <div className="load-issue" role="alert">
+          {loadIssue === 'blocked'
+            ? <>Kaagaz is updating, but it's still open in another tab or home-screen app. Close the others and this desk will load your books.</>
+            : <>Your books couldn't be read just now ({loadIssue}). Reload the page to try again.</>}
+          <button className="btn small" onClick={() => window.location.reload()}><span>Reload</span></button>
+        </div>
+      )}
       <section className="hero-card">
         <p className="eyebrow">Digital reading desk</p>
         <h1 className="wordmark">Kaagaz</h1>
