@@ -713,3 +713,18 @@
   .rd-rail { display: none; }
 }
 .reader.is-phone .edge-nav { display: none; }
+
+/* clock: time spent / timer */
+.clock-tabs button { gap: 6px; }
+.clock-help { margin: 0; font: italic 400 13px/1.4 var(--serif); color: var(--muted); }
+.timer-set { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.timer-minutes { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 10px; border-radius: 12px; background: var(--paper); color: var(--paper-ink); }
+.timer-minutes input { width: 46px; border: 0; background: transparent; font: 400 20px/1.1 var(--serif); color: inherit; text-align: right; outline: none; -moz-appearance: textfield; }
+.timer-minutes input::-webkit-inner-spin-button, .timer-minutes input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.timer-minutes span { font: 500 12px/1 var(--sans); color: #6b5a44; }
+.timer-presets { display: flex; gap: 3px; }
+.timer-presets button { min-width: 32px; padding: 6px 7px; border-radius: 99px; font: 600 12px/1 var(--sans); color: var(--muted); background: rgba(22, 11, 7, .4); }
+.timer-presets button.active { color: var(--paper-ink); background: linear-gradient(180deg, var(--brass-hi), var(--brass)); }
+.focus-timer { animation: rise-in 0.3s var(--ease-out) both; }
+.timer-controls { width: 340px; }
+.rd-timer.mode-timer .rd-ring { color: var(--brass-hi); }

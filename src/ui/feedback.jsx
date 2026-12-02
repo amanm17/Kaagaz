@@ -77,7 +77,7 @@ function DialogView({ dialog, onClose }) {
   const cancelValue = dialog.kind === 'confirm' ? false : null
 
   useEffect(() => {
-    const t = window.setTimeout(() => { inputRef.current?.focus(); inputRef.current?.select() }, 30)
+    const t = window.setTimeout(() => { inputRef.current?.focus(); inputRef.current?.select?.() }, 30)
     return () => window.clearTimeout(t)
   }, [])
 

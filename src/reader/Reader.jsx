@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ListTree, Search, Highlighter, Bookmark, BookmarkCheck, Type, Timer, MoreHorizontal, ChevronLeft, ChevronRight,
   MousePointer2, SquareDashed, StickyNote, Camera, Maximize2, Minimize2, CheckCircle2, Keyboard, Command, Download, Undo2, Redo2,
-  Trash2, Pencil, ZoomIn, ZoomOut, Columns2, Square, BookOpenText, Shirt, Sun, Layers, X, PenLine,
+  Trash2, Pencil, ZoomIn, ZoomOut, Columns2, Square, BookOpenText, Shirt, Sun, Layers, X, PenLine, Hourglass, Clock3,
 } from 'lucide-react'
 import { db, getSetting, saveSetting } from '../db/indexedDb'
 import { openDocument, makeThumbnail } from '../lib/docs'
@@ -77,6 +77,12 @@ export default function Reader({ bookId, onHome }) {
   const [bmTarget, setBmTarget] = useState(null)
   const [focusAuto, setFocusAuto] = useState(false)
   const [focus, setFocus] = useState({ minutes: 25, remaining: 25 * 60, running: false })
+  // the clock has two jobs: track how long this book is read, or count down a timer
+  const [clockMode, setClockModeState] = useState('spent')
+  const [tracking, setTracking] = useState(true)
+  const [trackAuto, setTrackAuto] = useState(true)
+  const trackingRef = useRef(true)
+  trackingRef.current = tracking
   sessionRef.current = session
   const studiedToday = todayBase + session - session0
   const lastActive = useRef(Date.now())
@@ -182,8 +188,11 @@ export default function Reader({ bookId, onHome }) {
         setDeskState(bs?.jacket || b.jacket || null)
         setTotalTime(bs?.timeSpent || 0)
         studySummary().then((sum) => setTodayBase(sum.today))
-        const auto = await getSetting('focusAutoStart', false)
+        const [auto, mode, tAuto] = await Promise.all([getSetting('focusAutoStart', false), getSetting('clockMode', 'spent'), getSetting('trackAuto', true)])
         setFocusAuto(auto)
+        setClockModeState(mode)
+        setTrackAuto(tAuto)
+        setTracking(!!tAuto)
         const mins = bs?.focusMinutes || (await getSetting('focusMinutes', 25))
         setFocus({ minutes: mins, remaining: mins * 60, running: !!auto })
         setBook(b)
@@ -260,6 +269,18 @@ export default function Reader({ bookId, onHome }) {
   const [summary, setSummary] = useState(null)
   const refreshSummary = useCallback(async () => { await flushStudy(); const sum = await studySummary(); setSummary(sum); setTodayBase(sum.today); setSession0(sessionRef.current) }, [])
   const setAutoStart = useCallback((v) => { setFocusAuto(v); saveSetting('focusAutoStart', v) }, [])
+  const setClockMode = useCallback((m) => { setClockModeState(m); saveSetting('clockMode', m) }, [])
+  const setTrackAutoPref = useCallback((v) => { setTrackAuto(v); saveSetting('trackAuto', v) }, [])
+  const resetTimeSpent = useCallback(async () => {
+    const ok = await dialog.confirm({ title: 'Reset reading time?', body: `This sets the time spent with “${book?.name || 'this book'}” back to zero. Your daily study log is kept.`, confirmLabel: 'Reset', danger: true })
+    if (!ok) return
+    await flushStudy()
+    const cur = await db.bookSettings.get(bookId)
+    await db.bookSettings.put({ ...(cur || {}), bookId, timeSpent: 0, updatedAt: Date.now() })
+    await db.books.update(bookId, { timeSpent: 0 })
+    setTotalTime(0)
+    toast('Reading time reset.')
+  }, [bookId, book, dialog, toast])
 
   /* ---------------------------------------------------------------- */
   /* Navigation                                                       */
@@ -392,7 +413,7 @@ export default function Reader({ bookId, onHome }) {
     window.addEventListener('keydown', bump)
     window.addEventListener('wheel', bump, { passive: true })
     const id = window.setInterval(() => {
-      if (document.hidden || Date.now() - lastActive.current > 120000) return
+      if (!trackingRef.current || document.hidden || Date.now() - lastActive.current > 120000) return
       setSession((s) => s + 1)
       setTotalTime((t) => t + 1)
       recordStudy(bookId, 1)
@@ -416,7 +437,8 @@ export default function Reader({ bookId, onHome }) {
     const id = window.setInterval(() => {
       setFocus((f) => {
         if (f.remaining <= 1) {
-          toast('Focus session complete — time to stretch.')
+          chime()
+          toast('Timer complete — time to stretch.')
           return { ...f, remaining: 0, running: false }
         }
         return { ...f, remaining: f.remaining - 1 }
@@ -948,7 +970,10 @@ export default function Reader({ bookId, onHome }) {
 
   const pct = Math.round(progress * 100)
   const presetOf = (b) => bookmarkPresets.find((p) => p.id === b.flowerPreset)
-  const ringP = focus.running || focus.remaining < focus.minutes * 60 ? 1 - focus.remaining / (focus.minutes * 60) : Math.min(1, (studiedToday % 3600) / 3600)
+  const timerMode = clockMode === 'timer'
+  const timerStarted = focus.running || focus.remaining < focus.minutes * 60
+  const ringP = timerMode ? (timerStarted ? 1 - focus.remaining / (focus.minutes * 60) : 0) : (totalTime % 3600) / 3600
+  const clockLive = timerMode ? focus.running : tracking
   const tickPos = (b) => {
     if (fixed) return total > 1 ? (b.page - 1) / (total - 1) : 0
     if (!totalSize) return 0
@@ -1004,16 +1029,18 @@ export default function Reader({ bookId, onHome }) {
           {doc && <span className="rd-pct">{pct}%</span>}
         </div>
 
-        <button className={`rd-timer ${focus.running ? 'running' : ''} ${timerPop.open ? 'open' : ''}`} aria-label="Reading time and focus timer" onClick={(e) => { refreshSummary(); timerPop.toggle(e) }}>
+        <button className={`rd-timer ${clockLive ? 'running' : ''} ${timerMode ? 'mode-timer' : 'mode-spent'} ${timerPop.open ? 'open' : ''}`} aria-label={timerMode ? 'Timer' : 'Time spent reading'} onClick={(e) => { refreshSummary(); timerPop.toggle(e) }}>
           <span className="rd-ring" style={{ '--p': ringP }}>
             <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><circle className="fill" cx="20" cy="20" r="17" pathLength="100" /></svg>
-            <Timer size={16} />
+            {timerMode ? <Hourglass size={16} /> : <Clock3 size={16} />}
           </span>
           <span className="rd-timer-text">
-            <strong>{focus.running || focus.remaining < focus.minutes * 60 ? fmtTime(focus.remaining) : fmtDuration(studiedToday, { short: true })}</strong>
-            <small>{focus.running ? 'focusing' : focus.remaining < focus.minutes * 60 ? 'paused' : 'studied today'}</small>
+            <strong>{timerMode ? fmtTime(focus.remaining) : fmtTime(totalTime)}</strong>
+            <small>{timerMode ? (focus.running ? 'timer' : timerStarted ? 'timer paused' : 'timer ready') : (tracking ? 'time spent' : 'paused')}</small>
           </span>
-          {!phone && <span className="rd-timer-total"><small>this book</small><strong>{fmtDuration(totalTime, { short: true })}</strong></span>}
+          {!phone && (timerMode
+            ? <span className="rd-timer-total"><small>time spent</small><strong>{fmtDuration(totalTime, { short: true })}</strong></span>
+            : <span className="rd-timer-total"><small>today</small><strong>{fmtDuration(studiedToday, { short: true })}</strong></span>)}
         </button>
       </header>
 
@@ -1186,7 +1213,23 @@ export default function Reader({ bookId, onHome }) {
         <JacketPicker jacket={desk} setJacket={setDesk} onCustom={customDesk} />
       </Popover>
       <Popover open={timerPop.open} anchor={timerPop.anchor} onClose={timerPop.close} align="end" className="timer-pop" title="Reading time">
-        <TimerControls session={session} total={totalTime} today={studiedToday} summary={summary} focus={focus} setFocus={setFocus} autoStart={focusAuto} setAutoStart={setAutoStart} />
+        <TimerControls
+          mode={clockMode}
+          setMode={setClockMode}
+          session={session}
+          total={totalTime}
+          today={studiedToday}
+          summary={summary}
+          tracking={tracking}
+          setTracking={setTracking}
+          trackAuto={trackAuto}
+          setTrackAuto={setTrackAutoPref}
+          onResetSpent={resetTimeSpent}
+          focus={focus}
+          setFocus={setFocus}
+          autoStart={focusAuto}
+          setAutoStart={setAutoStart}
+        />
       </Popover>
       {bmTarget && (
         <Popover open anchor={bmTarget.anchor} onClose={() => setBmTarget(null)} side={phone ? 'top' : 'right'} align="center" className="bm-pop" title={bmTarget.bookmark ? 'Keepsake' : 'Press a keepsake here'}>
@@ -1306,6 +1349,27 @@ function PinEditor({ pin, onClose, onSave, onDelete }) {
       </form>
     </Popover>
   )
+}
+
+/** A soft two-note chime when the timer ends. */
+function chime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    ;[[880, 0], [1318.5, 0.18]].forEach(([f, at]) => {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.type = 'sine'
+      o.frequency.value = f
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + at)
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + at + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 1.2)
+      o.connect(g).connect(ctx.destination)
+      o.start(ctx.currentTime + at)
+      o.stop(ctx.currentTime + at + 1.3)
+    })
+    window.setTimeout(() => ctx.close(), 1800)
+  } catch { /* no audio */ }
+  navigator.vibrate?.([120, 80, 120])
 }
 
 function stripUrl(b) {

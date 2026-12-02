@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import InkLayer from '../lib/ink/InkLayer'
 import InkToolbar, { useInkPrefs } from '../lib/ink/InkToolbar'
 import { strokesToPng } from '../lib/ink/ink'
-import { Minus, Plus, ImagePlus, Play, Pause, RotateCcw, Columns2, Square, Maximize, MoveHorizontal, Sparkles, Flame } from 'lucide-react'
+import { Minus, Plus, ImagePlus, Play, Pause, RotateCcw, Columns2, Square, Maximize, MoveHorizontal, Sparkles, Flame, Clock3, Hourglass } from 'lucide-react'
 import { JACKETS } from '../lib/jackets'
 import { bookmarkPresets, Keepsake } from '../data/botanicals.jsx'
 import { fmtDuration } from '../lib/study'
@@ -152,36 +152,83 @@ export function fmtTime(seconds) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`
 }
 
-export function TimerControls({ session, total, today, summary, focus, setFocus, autoStart, setAutoStart }) {
-  const pct = focus.minutes ? 1 - focus.remaining / (focus.minutes * 60) : 0
+function Ring({ p, live, children }) {
+  return (
+    <div className={`focus-ring ${live ? 'running' : ''}`} style={{ '--p': p }}>
+      {children}
+    </div>
+  )
+}
+
+export function TimerControls({
+  mode, setMode, session, total, today, summary,
+  tracking, setTracking, trackAuto, setTrackAuto, onResetSpent,
+  focus, setFocus, autoStart, setAutoStart,
+}) {
   const week = summary?.week || []
   const max = Math.max(1800, ...week.map((d) => d.seconds))
+  const setMinutes = (m) => {
+    const mins = Math.max(1, Math.min(240, Math.round(Number(m) || 0)))
+    setFocus({ minutes: mins, remaining: mins * 60, running: false })
+  }
+  const timerStarted = focus.running || focus.remaining < focus.minutes * 60
   return (
     <div className="timer-controls">
-      <div className="focus-timer">
-        <div className={`focus-ring ${focus.running ? 'running' : ''}`} style={{ '--p': pct }}>
-          <span>{fmtTime(focus.remaining)}</span>
-          <small>{focus.running ? 'focusing' : 'focus'}</small>
-        </div>
-        <div className="focus-body">
-          <div className="segmented">
-            {[15, 25, 45, 60].map((m) => (
-              <button key={m} className={focus.minutes === m ? 'active' : ''} onClick={() => setFocus({ minutes: m, remaining: m * 60, running: false })}>{m}m</button>
-            ))}
-          </div>
-          <div className="focus-actions">
-            <button className="btn small primary" onClick={() => setFocus({ ...focus, running: !focus.running, remaining: focus.remaining || focus.minutes * 60 })}>
-              <span>{focus.running ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Start</>}</span>
-            </button>
-            <button className="icon-btn sm" aria-label="Reset timer" data-tip="Reset" onClick={() => setFocus({ ...focus, running: false, remaining: focus.minutes * 60 })}><RotateCcw /></button>
-          </div>
-          {setAutoStart && <label className="switch tiny"><span>Start when I open a book</span><input type="checkbox" checked={!!autoStart} onChange={(e) => setAutoStart(e.target.checked)} /></label>}
-        </div>
+      <div className="segmented full clock-tabs" role="tablist">
+        <button role="tab" aria-selected={mode === 'spent'} className={mode === 'spent' ? 'active' : ''} onClick={() => setMode('spent')}><Clock3 size={15} /> Time spent</button>
+        <button role="tab" aria-selected={mode === 'timer'} className={mode === 'timer' ? 'active' : ''} onClick={() => setMode('timer')}><Hourglass size={15} /> Timer</button>
       </div>
+
+      {mode === 'spent' ? (
+        <div className="focus-timer" key="spent">
+          <Ring p={(total % 3600) / 3600} live={tracking}>
+            <span>{fmtTime(total)}</span>
+            <small>{tracking ? 'reading' : 'paused'}</small>
+          </Ring>
+          <div className="focus-body">
+            <p className="clock-help">Tracks how long you read this book. It pauses on its own when you step away.</p>
+            <div className="focus-actions">
+              <button className="btn small primary" onClick={() => setTracking(!tracking)}>
+                <span>{tracking ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Start</>}</span>
+              </button>
+              <button className="icon-btn sm" aria-label="Reset time spent" data-tip="Reset time spent" onClick={onResetSpent}><RotateCcw /></button>
+            </div>
+            <label className="switch tiny"><span>Start tracking when I open a book</span><input type="checkbox" checked={!!trackAuto} onChange={(e) => setTrackAuto(e.target.checked)} /></label>
+          </div>
+        </div>
+      ) : (
+        <div className="focus-timer" key="timer">
+          <Ring p={timerStarted ? 1 - focus.remaining / (focus.minutes * 60) : 0} live={focus.running}>
+            <span>{fmtTime(focus.remaining)}</span>
+            <small>{focus.running ? 'timer' : timerStarted ? 'paused' : 'ready'}</small>
+          </Ring>
+          <div className="focus-body">
+            <div className="timer-set">
+              <label className="timer-minutes">
+                <input type="number" min="1" max="240" inputMode="numeric" value={focus.minutes} onChange={(e) => setMinutes(e.target.value)} aria-label="Timer minutes" />
+                <span>min</span>
+              </label>
+              <div className="timer-presets">
+                {[15, 25, 45, 60].map((m) => (
+                  <button key={m} className={focus.minutes === m ? 'active' : ''} onClick={() => setMinutes(m)}>{m}</button>
+                ))}
+              </div>
+            </div>
+            <div className="focus-actions">
+              <button className="btn small primary" onClick={() => setFocus({ ...focus, running: !focus.running, remaining: focus.remaining || focus.minutes * 60 })}>
+                <span>{focus.running ? <><Pause size={14} /> Pause</> : <><Play size={14} /> {timerStarted ? 'Resume' : 'Start'}</>}</span>
+              </button>
+              <button className="icon-btn sm" aria-label="Reset timer" data-tip="Reset timer" onClick={() => setFocus({ ...focus, running: false, remaining: focus.minutes * 60 })}><RotateCcw /></button>
+            </div>
+            <label className="switch tiny"><span>Start the timer when I open a book</span><input type="checkbox" checked={!!autoStart} onChange={(e) => setAutoStart(e.target.checked)} /></label>
+          </div>
+        </div>
+      )}
+
       <hr />
       <div className="timer-stats">
         <div><strong>{fmtDuration(session, { short: true })}</strong><span>this sitting</span></div>
-        <div><strong>{fmtDuration(today, { short: true })}</strong><span>studied today</span></div>
+        <div><strong>{fmtDuration(today, { short: true })}</strong><span>read today</span></div>
         <div><strong>{fmtDuration(total, { short: true })}</strong><span>with this book</span></div>
       </div>
       {week.length > 0 && (
