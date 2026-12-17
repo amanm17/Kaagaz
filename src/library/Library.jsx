@@ -258,7 +258,7 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
       <DeskBackdrop desk={deskBg} />
       <header className="lib-nav" data-tauri-drag-region>
         <div className="lib-brand">
-          <img src="/kaagaz-logo.png" alt="" className="lib-logo" />
+          <img src="/kaagaz-mark.svg" alt="" className="lib-logo" />
           <span>Kaagaz</span>
         </div>
         <div className="lib-nav-actions">

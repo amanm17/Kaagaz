@@ -3,6 +3,7 @@ import { FeedbackProvider } from './ui/feedback'
 import Library from './library/Library'
 import { db } from './db/indexedDb'
 import { listenForOpenedBooks, isDesktopApp } from './lib/desktop'
+import Intro, { shouldPlayIntro } from './brand/Intro'
 import { importFiles } from './lib/importBooks'
 
 const Reader = lazy(() => import('./reader/Reader'))
@@ -10,6 +11,8 @@ const NotebookEditor = lazy(() => import('./notebook/NotebookEditor'))
 
 export default function App() {
   const [route, setRoute] = useState({ view: 'library' })
+  const [intro, setIntro] = useState(shouldPlayIntro)
+  const [arrive, setArrive] = useState(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'walnut'
@@ -48,11 +51,14 @@ export default function App() {
   return (
     <FeedbackProvider>
       {isDesktopApp && <div className="app-drag-strip" data-tauri-drag-region aria-hidden="true" />}
+      {intro && <Intro onLeave={() => setArrive(true)} onDone={() => setIntro(false)} />}
+      <div className={arrive ? 'app-arrive' : undefined} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setArrive(false) }}>
       <Suspense fallback={<div className="route-loading"><span className="hand">opening…</span></div>}>
         {route.view === 'library' && <Library onOpenBook={openBook} onOpenNotebook={(id) => go({ view: 'notebook', id })} />}
         {route.view === 'reader' && <Reader key={route.bookId} bookId={route.bookId} onHome={goHome} />}
         {route.view === 'notebook' && <NotebookEditor key={route.id} notebookId={route.id} onHome={goHome} />}
       </Suspense>
+      </div>
     </FeedbackProvider>
   )
 }

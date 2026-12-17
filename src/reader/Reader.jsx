@@ -1015,7 +1015,7 @@ export default function Reader({ bookId, onHome }) {
       <header className="reader-bar">
         <div className="rd-cloud">
           <button className="rd-home" data-tip="Back to the desk" aria-label="Back to the desk" onClick={onHome}>
-            <img src="/kaagaz-logo.png" alt="" />
+            <img src="/kaagaz-mark.svg" alt="" />
           </button>
           <div className="rd-title">
             <span className="rd-brand">Kaagaz</span>
