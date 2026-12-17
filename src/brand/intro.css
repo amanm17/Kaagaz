@@ -23,19 +23,16 @@
 .phase-play .kz-intro-dust i, .phase-leave .kz-intro-dust i { animation: kzi-dust 3.6s ease-out calc(.4s + var(--i) * 70ms) both; }
 @keyframes kzi-dust { 0% { opacity: 0; transform: translateY(30px); } 30% { opacity: .55; } 100% { opacity: 0; transform: translate(calc((var(--i) - 7) * 6px), -120px); } }
 
-.kz-intro-lockup { position: relative; display: flex; align-items: center; gap: clamp(18px, 3vw, 40px); }
+.kz-intro-lockup { position: relative; width: min(86vw, 1040px); height: auto; overflow: visible; }
 
-/* the page */
-.kz-intro-mark { width: clamp(108px, 13vw, 200px); aspect-ratio: 284 / 340; flex: none; transform: translateX(var(--shift, 0)); }
-.kz-intro-mark svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 26px 40px rgba(0, 0, 0, .55)); }
-.phase-wait .kz-intro-mark { opacity: 0; }
-.phase-play .kz-intro-mark, .phase-leave .kz-intro-mark {
-  animation:
-    kzi-rise .95s cubic-bezier(.16, 1.2, .3, 1) .12s both,
-    kzi-aside .9s cubic-bezier(.65, 0, .25, 1) 1.65s both;
-}
-@keyframes kzi-rise { from { opacity: 0; transform: translateX(var(--shift, 0)) translateY(70px) rotateX(48deg) rotateZ(-7deg) scale(.82); } }
-@keyframes kzi-aside { from { transform: translateX(var(--shift, 0)); } to { transform: translateX(0); } }
+/* the page: rises centred, then slides aside for the rest of the name */
+.kzi-pagegroup { transform-box: view-box; transform: translateX(var(--shift)); }
+.phase-wait .kzi-pagegroup { opacity: 0; }
+.phase-play .kzi-pagegroup, .phase-leave .kzi-pagegroup { animation: kzi-aside .95s cubic-bezier(.65, 0, .25, 1) 1.75s both; }
+@keyframes kzi-aside { from { transform: translateX(var(--shift)); } to { transform: translateX(0); } }
+.kzi-pagelift { transform-box: view-box; transform-origin: 252px 400px; }
+.phase-play .kzi-pagelift, .phase-leave .kzi-pagelift { animation: kzi-rise .95s cubic-bezier(.16, 1.2, .3, 1) .12s both; }
+@keyframes kzi-rise { from { opacity: 0; transform: translateY(90px) rotate(-7deg) scale(.8); } }
 
 /* the K: inked as a line, then filled */
 .kzi-k-line { fill: none; stroke: #21170f; stroke-width: 22; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
@@ -58,40 +55,23 @@
   100% { transform: rotate(45deg) scaleY(-1) rotate(-45deg); fill: #c9a96f; filter: drop-shadow(-7px 9px 7px rgba(0, 0, 0, .38)); }
 }
 
-/* a brass glint across the page once it's done */
+/* a brass glint across the page, and a ring pulsing out */
 .kzi-shine { opacity: 0; }
 .phase-play .kzi-shine, .phase-leave .kzi-shine { animation: kzi-shine .9s ease-in-out 1.55s both; }
 @keyframes kzi-shine { 0% { opacity: 1; transform: translateX(-60px) skewX(-18deg); } 100% { opacity: 1; transform: translateX(360px) skewX(-18deg); } }
+.kzi-ring { fill: none; stroke: rgba(226, 194, 122, .7); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.phase-play .kzi-ring, .phase-leave .kzi-ring { animation: kzi-ring 1.1s cubic-bezier(.2, .7, .2, 1) 1.5s both; }
+@keyframes kzi-ring { from { opacity: .9; transform: scale(.55); } to { opacity: 0; transform: scale(1.6); } }
 
-/* a brass ring pulses out from the page as it's finished */
-.kz-intro-mark { position: relative; }
-.kz-intro-mark::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; translate: -50% -50%;
-  border-radius: 50%; border: 1.5px solid rgba(226, 194, 122, .7); opacity: 0; pointer-events: none;
+/* the rest of the name runs on from the K, on its baseline */
+.kzi-letter { fill: #f6e8c8; opacity: 0; transform-box: view-box; }
+.phase-play .kzi-letter, .phase-leave .kzi-letter { animation: kzi-letter .9s cubic-bezier(.2, .9, .25, 1) calc(2.05s + var(--i) * 80ms) both; }
+@keyframes kzi-letter { from { opacity: 0; transform: translate(-40px, 30px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.kzi-by {
+  font: italic 400 40px Georgia, 'Newsreader Variable', serif; letter-spacing: 3px; fill: #d7b56a; opacity: 0;
 }
-.phase-play .kz-intro-mark::after, .phase-leave .kz-intro-mark::after { animation: kzi-ring 1.1s cubic-bezier(.2, .7, .2, 1) 1.5s both; }
-@keyframes kzi-ring { from { opacity: .9; scale: .55; } to { opacity: 0; scale: 1.6; } }
-
-/* the name */
-.kz-intro-words { display: grid; justify-items: start; gap: 8px; }
-.kz-intro-word {
-  margin: 0; display: flex;
-  font: 300 clamp(70px, 12.5vw, 200px)/0.9 'Newsreader Variable', Georgia, serif; font-variation-settings: 'opsz' 72;
-  letter-spacing: -0.015em; color: #f6e8c8;
-  text-shadow: 0 0 40px rgba(226, 194, 122, .18);
-}
-.kz-intro-word span { display: inline-block; opacity: 0; }
-.phase-play .kz-intro-word span, .phase-leave .kz-intro-word span { animation: kzi-letter .9s cubic-bezier(.2, .9, .25, 1) calc(1.85s + var(--i) * 75ms) both; }
-@keyframes kzi-letter { from { opacity: 0; transform: translateY(.38em) rotateX(-70deg); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
-.kz-intro-rule { width: 100%; height: 1.5px; background: linear-gradient(90deg, #e2c27a, rgba(226, 194, 122, 0)); transform-origin: left; transform: scaleX(0); }
-.phase-play .kz-intro-rule, .phase-leave .kz-intro-rule { animation: kzi-rule .8s cubic-bezier(.6, 0, .2, 1) 2.45s both; }
-@keyframes kzi-rule { to { transform: scaleX(1); } }
-.kz-intro-by {
-  margin: 4px 0 0; font: italic 400 clamp(18px, 2vw, 28px)/1 Georgia, 'Newsreader Variable', serif;
-  letter-spacing: .08em; color: #d7b56a; opacity: 0;
-}
-.phase-play .kz-intro-by, .phase-leave .kz-intro-by { animation: kzi-by .8s ease 2.7s both; }
-@keyframes kzi-by { from { opacity: 0; transform: translateY(8px); letter-spacing: .3em; } to { opacity: 1; transform: none; letter-spacing: .08em; } }
+.phase-play .kzi-by, .phase-leave .kzi-by { animation: kzi-by .8s ease 2.75s both; }
+@keyframes kzi-by { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* leaving: the title lifts away like a turned page */
 .kz-intro.phase-leave { animation: kzi-leave .85s cubic-bezier(.6, 0, .25, 1) both; transform-origin: 50% 0; pointer-events: none; }
@@ -108,18 +88,9 @@
 }
 .kz-intro-skip:hover { color: #f3e6c8; border-color: rgba(226, 194, 122, .6); }
 
-/* phones: the page sits above the name */
-@media (max-width: 640px) {
-  .kz-intro-lockup { flex-direction: column; gap: 22px; }
-  .kz-intro-mark { transform: none !important; }
-  .phase-play .kz-intro-mark, .phase-leave .kz-intro-mark { animation: kzi-rise .95s cubic-bezier(.16, 1.2, .3, 1) .12s both; }
-  .kz-intro-words { justify-items: center; }
-  @keyframes kzi-rise { from { opacity: 0; transform: translateY(70px) rotateX(48deg) rotateZ(-7deg) scale(.82); } }
-}
-
 /* Reduce Motion: a quiet fade, no movement */
 .kz-intro.reduced *, .kz-intro.reduced { animation-duration: .01s !important; animation-delay: 0s !important; }
-.kz-intro.reduced .kz-intro-mark { transform: none; }
+.kz-intro.reduced .kzi-pagegroup { transform: none; }
 .kz-intro.reduced.phase-leave { animation: kzi-fade-out .35s ease both !important; }
 @keyframes kzi-fade-out { to { opacity: 0; } }
 

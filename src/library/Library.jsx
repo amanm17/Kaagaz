@@ -15,6 +15,7 @@ import { useHotkeys, MOD } from '../ui/hotkeys'
 import { BookmarkArt, Keepsake, bookmarkPresets } from '../data/botanicals.jsx'
 import NotebookCreator from './NotebookCreator'
 import DeskBackdrop from '../ui/DeskBackdrop'
+import Lockup from '../brand/Lockup'
 import { GeneratedCover } from './art'
 import '../styles/library.css'
 
@@ -258,8 +259,7 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
       <DeskBackdrop desk={deskBg} />
       <header className="lib-nav" data-tauri-drag-region>
         <div className="lib-brand">
-          <img src="/kaagaz-mark.svg" alt="" className="lib-logo" />
-          <span>Kaagaz</span>
+          <Lockup className="lib-lockup" />
         </div>
         <div className="lib-nav-actions">
           <button className="icon-btn" data-tip={`Commands  ${MOD}K`} aria-label="Command palette" onClick={() => setPaletteOpen(true)}><Command /></button>

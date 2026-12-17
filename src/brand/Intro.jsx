@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PAGE, CORNER, K, K_TRANSFORM } from './mark'
+import { PAGE, CORNER, K, K_TRANSFORM, WORD, WORD_END, BASELINE, GLYPH_SCALE, LOCKUP_VIEW as V, PAGE_TO_CENTRE } from './mark'
 import './intro.css'
 
 const SEEN = 'kz-intro-seen'
@@ -18,7 +18,6 @@ export function shouldPlayIntro() {
  */
 export default function Intro({ onDone, onLeave }) {
   const [phase, setPhase] = useState('wait') // wait → play → leave
-  const word = useRef(null)
   const root = useRef(null)
   const timers = useRef([])
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -34,18 +33,10 @@ export default function Intro({ onDone, onLeave }) {
     timers.current = [window.setTimeout(finish, reduced ? 350 : 900)]
   }, [finish, reduced, onLeave])
 
-  // measure the wordmark so the page can start centred and slide aside for it
+  // everything is drawn as shapes, so there are no fonts to wait for; one frame lets the page paint first
   useLayoutEffect(() => {
-    const go = () => {
-      const w = word.current?.getBoundingClientRect().width || 0
-      root.current?.style.setProperty('--shift', `${w / 2}px`)
-      setPhase('play')
-    }
-    let done = false
-    const once = () => { if (!done) { done = true; go() } }
-    document.fonts?.ready.then(once)
-    const t = window.setTimeout(once, 450)
-    return () => window.clearTimeout(t)
+    const r = requestAnimationFrame(() => setPhase('play'))
+    return () => cancelAnimationFrame(r)
   }, [])
 
   useEffect(() => {
@@ -72,30 +63,30 @@ export default function Intro({ onDone, onLeave }) {
       <div className="kz-intro-dust" aria-hidden="true">
         {DUST.map(([x, y, s], i) => <i key={i} style={{ '--i': i, left: `${x}%`, top: `${y}%`, width: s, height: s }} />)}
       </div>
-      <div className="kz-intro-lockup">
-        <div className="kz-intro-mark">
-          <svg viewBox="112 88 284 340" aria-hidden="true">
-            <defs>
-              <linearGradient id="kzi-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fbf3df" /><stop offset="1" stopColor="#e3cfa4" /></linearGradient>
-              <linearGradient id="kzi-flap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e2cb9b" /><stop offset="1" stopColor="#c9ad78" /></linearGradient>
-              <linearGradient id="kzi-shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff6dc" stopOpacity=".75" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-              <clipPath id="kzi-clip"><path d={PAGE} /><path d={CORNER} /></clipPath>
-            </defs>
-            <path className="kzi-page" d={PAGE} fill="url(#kzi-paper)" />
+      <svg className="kz-intro-lockup" viewBox={`${V.x} ${V.y} ${V.w} ${V.h + 60}`} style={{ '--shift': `${PAGE_TO_CENTRE}px` }} aria-hidden="true">
+        <defs>
+          <linearGradient id="kzi-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fbf3df" /><stop offset="1" stopColor="#e3cfa4" /></linearGradient>
+          <linearGradient id="kzi-shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff6dc" stopOpacity=".75" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <clipPath id="kzi-clip"><path d={PAGE} /><path d={CORNER} /></clipPath>
+          <filter id="kzi-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="18" floodColor="#000" floodOpacity=".55" /></filter>
+        </defs>
+        <g className="kzi-pagegroup">
+          <g className="kzi-pagelift">
+            <ellipse className="kzi-ring" cx="252" cy="257" rx="190" ry="190" />
+            <path className="kzi-page" d={PAGE} fill="url(#kzi-paper)" filter="url(#kzi-shadow)" />
             <path className="kzi-k-ink" d={K} transform={K_TRANSFORM} />
             <path className="kzi-k-line" d={K} transform={K_TRANSFORM} pathLength="1" />
             <g clipPath="url(#kzi-clip)"><rect className="kzi-shine" x="40" y="80" width="90" height="360" fill="url(#kzi-shine)" /></g>
             <path className="kzi-corner" d={CORNER} />
-          </svg>
-        </div>
-        <div className="kz-intro-words">
-          <h1 ref={word} className="kz-intro-word">
-            {'Kaagaz'.split('').map((c, i) => <span key={i} style={{ '--i': i }}>{c}</span>)}
-          </h1>
-          <div className="kz-intro-rule" />
-          <p className="kz-intro-by">by Aman</p>
-        </div>
-      </div>
+          </g>
+        </g>
+        {WORD.map((g, i) => (
+          <g key={i} className="kzi-letter" style={{ '--i': i }}>
+            <path d={g.d} transform={`translate(${g.x} ${BASELINE}) scale(${GLYPH_SCALE} ${-GLYPH_SCALE})`} />
+          </g>
+        ))}
+        <text className="kzi-by" x={WORD_END} y={BASELINE + 104} textAnchor="end">by Aman</text>
+      </svg>
       <button type="button" className="kz-intro-skip" onClick={(e) => { e.stopPropagation(); leave() }}>Skip</button>
     </div>
   )

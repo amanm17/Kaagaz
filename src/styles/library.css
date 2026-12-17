@@ -24,7 +24,7 @@
   backdrop-filter: blur(6px);
 }
 .lib-brand { display: flex; align-items: center; gap: 10px; font: 400 21px/1 var(--display); font-variation-settings: 'opsz' 36; letter-spacing: 0.02em; color: #f6e6c4; }
-.lib-logo { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4)); }
+.lib-lockup { height: 42px; width: auto; display: block; overflow: visible; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4)); }
 .lib-nav-actions { display: flex; gap: 4px; }
 
 /* ---------- ambient botanicals ---------- */
