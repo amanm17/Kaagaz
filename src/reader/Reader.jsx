@@ -22,6 +22,7 @@ import { recordStudy, flushStudy, studySummary, fmtDuration } from '../lib/study
 import { JACKETS, jacketClass, jacketStyle } from '../lib/jackets'
 import { Keepsake } from '../data/botanicals.jsx'
 import DeskBackdrop from '../ui/DeskBackdrop'
+import { saveFile, setFullscreen } from '../lib/desktop'
 import InkToolbar, { useInkPrefs } from '../lib/ink/InkToolbar'
 import { colorCss, normalizeStyle, normRects } from './marks'
 import '../styles/reader.css'
@@ -469,10 +470,7 @@ export default function Reader({ bookId, onHome }) {
   async function toggleFocus() {
     const on = !focusMode
     setFocusMode(on)
-    try {
-      if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen?.()
-      if (!on && document.fullscreenElement) await document.exitFullscreen?.()
-    } catch { /* fullscreen not allowed here */ }
+    try { await setFullscreen(on) } catch { /* fullscreen not allowed here */ }
   }
   useEffect(() => {
     const onFs = () => { if (!document.fullscreenElement) setFocusMode(false) }
@@ -757,7 +755,7 @@ export default function Reader({ bookId, onHome }) {
   }, [fixed, doc])
 
   /* Export + capture */
-  function exportMarkdown() {
+  async function exportMarkdown() {
     const lines = [`# ${book.name}`, book.author ? `_${book.author}_` : '', '', `Exported from Kaagaz on ${new Date().toLocaleDateString()}.`, '']
     for (const m of marks) {
       lines.push(`> ${m.area ? '(marked area)' : m.text.replace(/\n/g, ' ')}`)
@@ -774,8 +772,7 @@ export default function Reader({ bookId, onHome }) {
       lines.push('', '## Bookmarks', '')
       for (const b of bookmarks) lines.push(`- ${b.title} _(${locationLabel(b)})_`)
     }
-    download(new Blob([lines.join('\n')], { type: 'text/markdown' }), `${book.name} — notes.md`)
-    toast('Annotations exported as Markdown.')
+    if (await saveFile(new Blob([lines.join('\n')], { type: 'text/markdown' }), `${book.name} — notes.md`)) toast('Annotations exported as Markdown.')
   }
 
   async function capture() {
@@ -823,8 +820,7 @@ export default function Reader({ bookId, onHome }) {
       }
       x += w
     }
-    out.toBlob((blob) => blob && download(blob, `${book.name} — page ${shownPages.join('-')}.png`), 'image/png')
-    toast('Saved the page as an image.')
+    out.toBlob(async (blob) => { if (blob && (await saveFile(blob, `${book.name} — page ${shownPages.join('-')}.png`))) toast('Saved the page as an image.') }, 'image/png')
   }
 
   /* Zoom */
@@ -1377,14 +1373,4 @@ function stripUrl(b) {
   return rest
 }
 
-function download(blob, name) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name.replace(/[\\/:*?"<>|]+/g, ' ')
-  document.body.append(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500)
-}
 

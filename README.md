@@ -62,3 +62,31 @@ npm run tauri:dev  # desktop shell (optional)
 ```
 
 Deploy `dist/` as a static site (Cloudflare Pages/Workers: build `npm run build`, output `dist`).
+
+The live site is deployed by hand with Wrangler:
+
+```bash
+npm run build
+npx wrangler deploy --assets=./dist --name kaagaz --compatibility-date 2026-12-01
+```
+
+## Desktop app (macOS)
+
+`src-tauri/` wraps the same web app in a native window:
+
+- walnut window with the traffic lights tucked into the header (overlay title bar)
+- open books from Finder: double-click, **Open With → Kaagaz**, or drop a file on the Dock icon
+  (PDF, EPUB, CBZ, Markdown)
+- exports (notes, page images, notebooks) go through a real **Save** dialog
+- Focus mode makes the window full screen; web links open in your browser
+
+Build it on the Mac (needs Rust and Xcode's command-line tools):
+
+```bash
+npm install
+npm run tauri:build
+```
+
+The app lands in `src-tauri/target/release/bundle/macos/Kaagaz.app` and the installer in
+`src-tauri/target/release/bundle/dmg/`. To change the icon, put a 1024×1024 PNG somewhere and run
+`npx tauri icon path/to/icon.png`.

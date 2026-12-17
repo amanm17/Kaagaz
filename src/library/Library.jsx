@@ -256,7 +256,7 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
   return (
     <div className={`library desk-on-${deskBg.type || 'walnut'} ${empty ? 'is-empty' : ''} view-enter`}>
       <DeskBackdrop desk={deskBg} />
-      <header className="lib-nav">
+      <header className="lib-nav" data-tauri-drag-region>
         <div className="lib-brand">
           <img src="/kaagaz-logo.png" alt="" className="lib-logo" />
           <span>Kaagaz</span>

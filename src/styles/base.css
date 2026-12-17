@@ -455,3 +455,12 @@ button, a, input, select { touch-action: manipulation; }
 }
 .keepsake svg { filter: none !important; opacity: 1 !important; }
 .keepsake img { object-fit: cover; border-radius: 12px; }
+
+/* ---------- the Kaagaz desktop app ---------- */
+.app-drag-strip { position: fixed; top: 0; left: 0; right: 0; height: 16px; z-index: 35; -webkit-user-select: none; user-select: none; }
+.is-mac-app .lib-nav { padding-left: max(96px, var(--safe-l, 0px)); }
+.is-mac-app .rd-cloud { margin-left: 74px; }
+.is-mac-app .nb-bar { padding-left: 96px; }
+.is-mac-app .reader-bar, .is-mac-app .nb-bar, .is-mac-app .lib-nav { -webkit-user-select: none; user-select: none; }
+.is-desktop-app { overscroll-behavior: none; }
+.is-desktop-app body { overscroll-behavior: none; }

@@ -5,6 +5,7 @@ import {
   Keyboard, Command, LayoutGrid, Maximize2, Minimize2, FileText, PenLine,
 } from 'lucide-react'
 import InkLayer from '../lib/ink/InkLayer'
+import { saveFile } from '../lib/desktop'
 import InkToolbar, { useInkPrefs } from '../lib/ink/InkToolbar'
 import { inkSvg } from '../lib/ink/ink'
 import { db } from '../db/indexedDb'
@@ -357,16 +358,10 @@ export default function NotebookEditor({ notebookId, onHome }) {
   }
 
   /* ---------------- export ---------------- */
-  function exportHtml() {
+  async function exportHtml() {
     const ordered = Array.from({ length: count }, (_, i) => pages[i + 1]?.content || '')
     const html = `<!doctype html><meta charset="utf-8"><title>${notebook.title}</title><style>body{font-family:Georgia,serif;max-width:720px;margin:40px auto;padding:0 24px;line-height:1.6;color:#2b1a07}section{border-bottom:1px dashed #ccc;padding:24px 0}img{max-width:100%}</style><h1>${notebook.title}</h1>${ordered.map((c, i) => `<section style="position:relative"><small>Page ${i + 1}</small>${c}${inkSvg(pages[i + 1]?.ink, 720, 1018)}</section>`).join('')}`
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${notebook.title}.html`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500)
-    toast('Notebook exported.')
+    if (await saveFile(new Blob([html], { type: 'text/html' }), `${notebook.title}.html`)) toast('Notebook exported.')
   }
 
   /* ---------------- shortcuts ---------------- */
@@ -410,7 +405,7 @@ export default function NotebookEditor({ notebookId, onHome }) {
 
   return (
     <div className={`notebook-shell cover-${notebook.coverType || 'walnut'} ${focusMode ? 'focus' : ''} ${inkMode ? 'inking' : ''} view-enter`} style={coverStyle}>
-      <header className="nb-bar">
+      <header className="nb-bar" data-tauri-drag-region>
         <div className="bar-group">
           <button className="icon-btn" aria-label="Back to the desk" data-tip="Back to the desk" onClick={onHome}><ArrowLeft /></button>
           <div className="bar-title">

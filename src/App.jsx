@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { FeedbackProvider } from './ui/feedback'
 import Library from './library/Library'
 import { db } from './db/indexedDb'
+import { listenForOpenedBooks, isDesktopApp } from './lib/desktop'
+import { importFiles } from './lib/importBooks'
 
 const Reader = lazy(() => import('./reader/Reader'))
 const NotebookEditor = lazy(() => import('./notebook/NotebookEditor'))
@@ -30,6 +32,14 @@ export default function App() {
     go({ view: 'reader', bookId })
   }, [go])
 
+  // books opened from Finder go straight onto the desk; a single book opens right away
+  useEffect(() => listenForOpenedBooks(async (files) => {
+    const { added } = await importFiles(files)
+    const ids = added.map((b) => b.id || b)
+    if (ids.length === 1) openBook(ids[0])
+    else setRoute({ view: 'library' })
+  }), [openBook])
+
   const goHome = useCallback(() => {
     if (window.history.state?.kaagaz) window.history.back()
     else setRoute({ view: 'library' })
@@ -37,6 +47,7 @@ export default function App() {
 
   return (
     <FeedbackProvider>
+      {isDesktopApp && <div className="app-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       <Suspense fallback={<div className="route-loading"><span className="hand">opening…</span></div>}>
         {route.view === 'library' && <Library onOpenBook={openBook} onOpenNotebook={(id) => go({ view: 'notebook', id })} />}
         {route.view === 'reader' && <Reader key={route.bookId} bookId={route.bookId} onHome={goHome} />}

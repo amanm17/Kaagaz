@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Kaagaz",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "identifier": "com.aamlan.kaagaz",
   "build": {
     "frontendDist": "../dist",
@@ -12,11 +12,23 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Kaagaz",
-        "width": 1280,
-        "height": 820,
+        "width": 1360,
+        "height": 880,
+        "minWidth": 880,
+        "minHeight": 600,
+        "center": true,
         "resizable": true,
-        "fullscreen": false
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 20,
+          "y": 30
+        },
+        "backgroundColor": "#1b0f0a",
+        "dragDropEnabled": false,
+        "tabbingIdentifier": "kaagaz"
       }
     ],
     "security": {
@@ -35,6 +47,52 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
-    }
+    },
+    "category": "Education",
+    "shortDescription": "A local reading desk",
+    "longDescription": "Read PDFs, EPUBs, comics and notes on a walnut desk: highlights, pinned notes, pressed-flower bookmarks, Apple Pencil ink and study time \u2014 all kept on your device.",
+    "copyright": "\u00a9 2026 Aman Mishra",
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "pdf"
+        ],
+        "name": "PDF Document",
+        "description": "PDF document",
+        "role": "Viewer",
+        "mimeType": "application/pdf"
+      },
+      {
+        "ext": [
+          "epub"
+        ],
+        "name": "EPUB Book",
+        "description": "EPUB book",
+        "role": "Viewer",
+        "mimeType": "application/epub+zip"
+      },
+      {
+        "ext": [
+          "cbz"
+        ],
+        "name": "Comic Book Archive",
+        "description": "Comic book",
+        "role": "Viewer",
+        "mimeType": "application/vnd.comicbook+zip"
+      },
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "Markdown Document",
+        "description": "Markdown",
+        "role": "Viewer",
+        "mimeType": "text/markdown"
+      }
+    ]
   }
 }
