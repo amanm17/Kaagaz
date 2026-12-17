@@ -28,26 +28,35 @@
 /* the page: rises centred, then slides aside for the rest of the name */
 .kzi-pagegroup { transform-box: view-box; transform: translateX(var(--shift)); }
 .phase-wait .kzi-pagegroup { opacity: 0; }
-.phase-play .kzi-pagegroup, .phase-leave .kzi-pagegroup { animation: kzi-aside .95s cubic-bezier(.65, 0, .25, 1) 1.75s both; }
+.phase-play .kzi-pagegroup, .phase-leave .kzi-pagegroup { animation: kzi-aside .75s cubic-bezier(.65, 0, .25, 1) 1.95s both; }
 @keyframes kzi-aside { from { transform: translateX(var(--shift)); } to { transform: translateX(0); } }
 .kzi-pagelift { transform-box: view-box; transform-origin: 252px 400px; }
-.phase-play .kzi-pagelift, .phase-leave .kzi-pagelift { animation: kzi-rise .95s cubic-bezier(.16, 1.2, .3, 1) .12s both; }
-@keyframes kzi-rise { from { opacity: 0; transform: translateY(90px) rotate(-7deg) scale(.8); } }
+.phase-play .kzi-pagelift, .phase-leave .kzi-pagelift { animation: kzi-rise .8s cubic-bezier(.16, 1.2, .3, 1) .1s both; }
+@keyframes kzi-rise { from { opacity: 0; transform: translateY(90px) rotate(-6deg) scale(.8); } }
+.kzi-k-ink, .kzi-flip-ink { fill: #21170f; }
 
-/* the K: inked as a line, then filled */
-.kzi-k-line { fill: none; stroke: #21170f; stroke-width: 22; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.kzi-k-ink { fill: #21170f; opacity: 0; }
-.phase-play .kzi-k-line, .phase-leave .kzi-k-line { animation: kzi-draw .8s cubic-bezier(.6, 0, .3, 1) .55s both; }
-.phase-play .kzi-k-ink, .phase-leave .kzi-k-ink { animation: kzi-fill .45s ease 1.15s both; }
-@keyframes kzi-draw { to { stroke-dashoffset: 0; } }
 @keyframes kzi-fill { to { opacity: 1; } }
 
-/* the corner folds down across its diagonal */
+/* the flip chart: each page flicks up over the binding, fast */
+.kzi-flip { transform-box: view-box; transform-origin: 252px 104px; }
+.phase-play .kzi-flip, .phase-leave .kzi-flip { animation: kzi-flip .15s cubic-bezier(.55, 0, .85, .5) calc(.78s + var(--i) * 95ms) both; }
+@keyframes kzi-flip {
+  0% { transform: scaleY(1); filter: brightness(1); }
+  62% { transform: scaleY(0); filter: brightness(.7); opacity: 1; }
+  100% { transform: scaleY(-.28); filter: brightness(.5); opacity: 0; }
+}
+.kzi-binding circle { fill: none; stroke: #c9a45a; stroke-width: 4; }
+.kzi-binding circle.hole { fill: #3a2618; stroke: none; }
+.phase-play .kzi-binding, .phase-leave .kzi-binding { animation: kzi-out .35s ease 1.45s both; }
+@keyframes kzi-out { to { opacity: 0; transform: translateY(-10px); } }
+.kzi-binding { transform-box: view-box; }
+
+/* landing on K: the corner folds down across its diagonal */
 .kzi-corner {
   fill: #f8edd2; transform-box: view-box; transform-origin: 336px 140px;
   transform: rotate(45deg) scaleY(1) rotate(-45deg);
 }
-.phase-play .kzi-corner, .phase-leave .kzi-corner { animation: kzi-fold .62s cubic-bezier(.55, 0, .2, 1) 1.2s both; }
+.phase-play .kzi-corner, .phase-leave .kzi-corner { animation: kzi-fold .55s cubic-bezier(.55, 0, .2, 1) 1.5s both; }
 @keyframes kzi-fold {
   0% { transform: rotate(45deg) scaleY(1) rotate(-45deg); fill: #f8edd2; filter: none; }
   49% { fill: #e9d6ac; }
@@ -57,20 +66,21 @@
 
 /* a brass glint across the page, and a ring pulsing out */
 .kzi-shine { opacity: 0; }
-.phase-play .kzi-shine, .phase-leave .kzi-shine { animation: kzi-shine .9s ease-in-out 1.55s both; }
-@keyframes kzi-shine { 0% { opacity: 1; transform: translateX(-60px) skewX(-18deg); } 100% { opacity: 1; transform: translateX(360px) skewX(-18deg); } }
+.phase-play .kzi-shine, .phase-leave .kzi-shine { animation: kzi-shine .8s ease-in-out 1.75s both; }
+@keyframes kzi-shine { 0% { opacity: 1; transform: translateX(-60px) skewX(-18deg); } 100% { opacity: 0; transform: translateX(360px) skewX(-18deg); } }
 .kzi-ring { fill: none; stroke: rgba(226, 194, 122, .7); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
-.phase-play .kzi-ring, .phase-leave .kzi-ring { animation: kzi-ring 1.1s cubic-bezier(.2, .7, .2, 1) 1.5s both; }
+.phase-play .kzi-ring, .phase-leave .kzi-ring { animation: kzi-ring 1.1s cubic-bezier(.2, .7, .2, 1) 1.7s both; }
 @keyframes kzi-ring { from { opacity: .9; transform: scale(.55); } to { opacity: 0; transform: scale(1.6); } }
 
-/* the rest of the name runs on from the K, on its baseline */
-.kzi-letter { fill: #f6e8c8; opacity: 0; transform-box: view-box; }
-.phase-play .kzi-letter, .phase-leave .kzi-letter { animation: kzi-letter .9s cubic-bezier(.2, .9, .25, 1) calc(2.05s + var(--i) * 80ms) both; }
-@keyframes kzi-letter { from { opacity: 0; transform: translate(-40px, 30px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+/* the rest of the name slides out from the page's edge, on the K's baseline */
+.kzi-letter { fill: #f6e8c8; }
+.kzi-word { transform-box: view-box; transform: translateX(var(--from)); }
+.phase-play .kzi-word, .phase-leave .kzi-word { animation: kzi-flow .95s cubic-bezier(.22, .85, .25, 1) 2.55s both; }
+@keyframes kzi-flow { from { transform: translateX(var(--from)); } to { transform: none; } }
 .kzi-by {
   font: italic 400 40px Georgia, 'Newsreader Variable', serif; letter-spacing: 3px; fill: #d7b56a; opacity: 0;
 }
-.phase-play .kzi-by, .phase-leave .kzi-by { animation: kzi-by .8s ease 2.75s both; }
+.phase-play .kzi-by, .phase-leave .kzi-by { animation: kzi-by .8s ease 3.35s both; }
 @keyframes kzi-by { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* leaving: the title lifts away like a turned page */
