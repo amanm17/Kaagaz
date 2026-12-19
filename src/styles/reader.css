@@ -728,3 +728,30 @@
 .focus-timer { animation: rise-in 0.3s var(--ease-out) both; }
 .timer-controls { width: 340px; }
 .rd-timer.mode-timer .rd-ring { color: var(--brass-hi); }
+
+/* ================= Scroll: one continuous column of pages ================= */
+.scroll-stage {
+  position: absolute; inset: 0;
+  overflow-y: auto; overflow-x: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  outline: none;
+  touch-action: pan-x pan-y pinch-zoom;
+  /* soft fade where pages pass under the header and footer */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+}
+.scroll-stage::-webkit-scrollbar { width: 10px; height: 10px; }
+.scroll-stage::-webkit-scrollbar-thumb { background: rgba(226, 194, 122, 0.28); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+.scroll-stage::-webkit-scrollbar-thumb:hover { background-color: rgba(226, 194, 122, 0.5); }
+.scroll-stage::-webkit-scrollbar-track { background: transparent; }
+.scroll-column { position: relative; margin: 0 auto; min-width: 100%; }
+.scroll-slot { position: absolute; left: 50%; translate: -50% 0; }
+.scroll-slot > .kz-page { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border-radius: 3px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 34px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3); }
+.scroll-page-no {
+  position: absolute; right: -40px; top: 6px;
+  font: 500 11px/1 var(--sans); font-variant-numeric: tabular-nums; color: rgba(243, 230, 200, 0.35);
+}
+@media (max-width: 760px) { .scroll-page-no { display: none; } }
+.scroll-stage .keepsake-corners { top: -14px; }

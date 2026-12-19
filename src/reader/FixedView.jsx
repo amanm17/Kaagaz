@@ -1,4 +1,4 @@
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { StickyNote } from 'lucide-react'
 import { colorCss, normalizeStyle, rectsForPage, markAtPoint, normRects } from './marks'
 import { snapshotPage, startTurn, relRect, attachTurnGesture } from './pageCurl'
@@ -20,6 +20,53 @@ function waitFor(pred, timeout = 1200) {
  * Fixed-layout reader body: PDF pages, comic pages and images.
  * Annotations are normalized rects so they survive zoom and resize.
  */
+
+/** Text selection, mark clicks and touch selection on fixed-layout pages. */
+function useSelectionHandling(stageRef, { tool, marks, onTextSelect, onMarkClick }) {
+  const handleMouseUp = useCallback((e) => {
+    if (tool !== 'select') return
+    if (e.target.closest?.('[data-turn], .keepsake-corner')) return
+    const sel = window.getSelection()
+    if (sel && !sel.isCollapsed && sel.rangeCount) {
+      const range = sel.getRangeAt(0)
+      const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement
+      const pageEl = startEl?.closest?.('.kz-page')
+      if (!pageEl || !stageRef.current.contains(pageEl)) return
+      const rects = rectsForPage(range, pageEl)
+      const text = sel.toString().replace(/\s+/g, ' ').trim()
+      if (!rects.length || !text) return
+      onTextSelect?.({ page: Number(pageEl.dataset.page), rects, text, anchor: range.getBoundingClientRect() })
+      return
+    }
+    const pageEl = e.target.closest?.('.kz-page')
+    if (!pageEl || e.target.closest('.kz-pin')) return
+    const b = pageEl.getBoundingClientRect()
+    const x = (e.clientX - b.left) / b.width
+    const y = (e.clientY - b.top) / b.height
+    const pageNo = Number(pageEl.dataset.page)
+    const hit = markAtPoint(marks.filter((m) => m.page === pageNo), x, y)
+    if (hit) onMarkClick?.(hit, { x: e.clientX, y: e.clientY, width: 0, height: 0, left: e.clientX, right: e.clientX, top: e.clientY - 6, bottom: e.clientY + 6 })
+  }, [tool, marks, onTextSelect, onMarkClick])
+
+  // Touch selection ends without a mouseup: watch selectionchange
+  useEffect(() => {
+    if (!window.matchMedia?.('(hover: none)').matches) return
+    let t
+    const onSel = () => {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => {
+        const sel = window.getSelection()
+        if (!sel || sel.isCollapsed || !stageRef.current?.contains(sel.anchorNode)) return
+        handleMouseUp({ target: sel.anchorNode.parentElement })
+      }, 450)
+    }
+    document.addEventListener('selectionchange', onSel)
+    return () => { window.clearTimeout(t); document.removeEventListener('selectionchange', onSel) }
+  }, [handleMouseUp])
+
+  return handleMouseUp
+}
+
 const NO_INK = []
 export const INK_W = 720
 
@@ -127,47 +174,7 @@ const FixedView = forwardRef(function FixedView({
     })
   }, [begin])
 
-  /* ---------------- selection ---------------- */
-  const handleMouseUp = useCallback((e) => {
-    if (tool !== 'select') return
-    if (e.target.closest?.('[data-turn], .keepsake-corner')) return
-    const sel = window.getSelection()
-    if (sel && !sel.isCollapsed && sel.rangeCount) {
-      const range = sel.getRangeAt(0)
-      const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement
-      const pageEl = startEl?.closest?.('.kz-page')
-      if (!pageEl || !stageRef.current.contains(pageEl)) return
-      const rects = rectsForPage(range, pageEl)
-      const text = sel.toString().replace(/\s+/g, ' ').trim()
-      if (!rects.length || !text) return
-      onTextSelect?.({ page: Number(pageEl.dataset.page), rects, text, anchor: range.getBoundingClientRect() })
-      return
-    }
-    const pageEl = e.target.closest?.('.kz-page')
-    if (!pageEl || e.target.closest('.kz-pin')) return
-    const b = pageEl.getBoundingClientRect()
-    const x = (e.clientX - b.left) / b.width
-    const y = (e.clientY - b.top) / b.height
-    const pageNo = Number(pageEl.dataset.page)
-    const hit = markAtPoint(marks.filter((m) => m.page === pageNo), x, y)
-    if (hit) onMarkClick?.(hit, { x: e.clientX, y: e.clientY, width: 0, height: 0, left: e.clientX, right: e.clientX, top: e.clientY - 6, bottom: e.clientY + 6 })
-  }, [tool, marks, onTextSelect, onMarkClick])
-
-  // Touch selection ends without a mouseup: watch selectionchange
-  useEffect(() => {
-    if (!window.matchMedia?.('(hover: none)').matches) return
-    let t
-    const onSel = () => {
-      window.clearTimeout(t)
-      t = window.setTimeout(() => {
-        const sel = window.getSelection()
-        if (!sel || sel.isCollapsed || !stageRef.current?.contains(sel.anchorNode)) return
-        handleMouseUp({ target: sel.anchorNode.parentElement })
-      }, 450)
-    }
-    document.addEventListener('selectionchange', onSel)
-    return () => { window.clearTimeout(t); document.removeEventListener('selectionchange', onSel) }
-  }, [handleMouseUp])
+  const handleMouseUp = useSelectionHandling(stageRef, { tool, marks, onTextSelect, onMarkClick })
 
   const spread = pages.length > 1
   const gap = spread ? 0 : 0
@@ -390,3 +397,229 @@ const FixedPage = memo(function FixedPage({
     </div>
   )
 })
+
+/* ================================================================== */
+/* Scroll: every page in one continuous, smoothly scrolling column     */
+/* ================================================================== */
+
+const GAP = 18 // px between pages
+const OVERSCAN = 1.5 // screens of pages kept drawn above and below the view
+
+/**
+ * Continuous vertical reading for PDFs, comics and images. Pages sit one
+ * under another like a long document; only those near the view are drawn,
+ * so a 900-page PDF scrolls as lightly as a 9-page one.
+ */
+export const ScrollView = forwardRef(function ScrollView({
+  doc, page, total, zoom, pageTheme, brightness, marks, pins, bookmarks, finishedAt,
+  tool, draftColor, selectedMarkId, searchQuery, onTextSelect, onMarkClick, onAreaMark, onPinPlace, onPinClick, onZoomGesture,
+  onKeepsakeClick, ink, onInkCommit, inkPrefs, inkActive, onPen, onPageChange,
+}, ref) {
+  const stageRef = useRef(null)
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  const [sizes, setSizes] = useState({})
+  const [view, setView] = useState({ top: 0, h: 0 })
+  const reported = useRef(page)
+  const anchor = useRef({ page, frac: 0 }) // where we are, kept across zoom and resize
+  const restoring = useRef(true)
+
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setBox({ w: Math.floor(width), h: Math.floor(height) })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // page sizes: the ones near the view first, then the rest quietly in the background
+  const wanted = useRef(new Set())
+  const fetchSizes = useCallback(async (list) => {
+    const need = list.filter((p) => p >= 1 && p <= total && !wanted.current.has(p))
+    if (!need.length) return
+    need.forEach((p) => wanted.current.add(p))
+    const got = await Promise.all(need.map(async (p) => [p, await doc.getPageSize(p)]))
+    setSizes((s) => ({ ...s, ...Object.fromEntries(got) }))
+  }, [doc, total])
+  useEffect(() => {
+    fetchSizes([1, page, page + 1, page + 2])
+    if (doc.format !== 'pdf') return // comics: sizes come as pages are reached (each needs its image)
+    let alive = true
+    ;(async () => {
+      for (let p = 1; p <= total && alive; p += 40) {
+        await fetchSizes(Array.from({ length: 40 }, (_, i) => p + i))
+        await new Promise((r) => setTimeout(r, 30))
+      }
+    })()
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, total])
+
+  // layout: each page's scale, height and top
+  const narrow = box.w < 600
+  const padX = narrow ? 8 : 32
+  const padY = narrow ? 14 : 28
+  const fallback = sizes[page] || sizes[1] || { width: 612, height: 792 }
+  const layout = useMemo(() => {
+    const out = new Array(total + 1)
+    const avail = Math.max(200, box.w - padX * 2)
+    const column = zoom.mode === 'width' ? avail : Math.min(avail, 920)
+    let y = padY
+    for (let p = 1; p <= total; p++) {
+      const s = sizes[p] || fallback
+      let scale = column / s.width
+      if (zoom.mode === 'custom') scale *= zoom.value
+      const h = Math.floor(s.height * scale)
+      out[p] = { top: y, h, w: Math.floor(s.width * scale), scale }
+      y += h + GAP
+    }
+    out[0] = { height: y - GAP + padY, width: Math.max(...out.slice(1).map((o) => o.w), 0) + padX * 2 }
+    return out
+  }, [sizes, fallback, total, box.w, padX, padY, zoom.mode, zoom.value])
+
+  const pageAt = useCallback((y) => {
+    let lo = 1, hi = total
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (layout[mid].top <= y) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }, [layout, total])
+
+  const scrollToPage = useCallback((p, { smooth = true, frac = 0 } = {}) => {
+    const el = stageRef.current
+    const at = layout[clampPage(p, total)]
+    if (!el || !at) return
+    const top = Math.max(0, at.top - (frac ? 0 : padY) + frac * at.h)
+    el.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' })
+  }, [layout, total, padY])
+
+  // keep our place when the layout changes (zoom, window size, sizes arriving);
+  // left alone when nothing above us moved, so momentum scrolling is never interrupted
+  const placed = useRef(null)
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el || !box.w) return
+    const { page: p, frac } = anchor.current
+    const at = layout[clampPage(p, total)]
+    const key = at && `${p}:${at.top}:${at.h}`
+    if (at && (restoring.current || key !== placed.current)) {
+      el.scrollTop = Math.max(0, at.top + frac * (at.h + GAP) - (restoring.current ? padY : 0))
+    }
+    placed.current = key
+    restoring.current = false
+    setView({ top: el.scrollTop, h: el.clientHeight })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout])
+
+  // reading position: the page under the upper third of the view
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    let raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        const top = el.scrollTop
+        setView({ top, h: el.clientHeight })
+        const p = pageAt(top + el.clientHeight * 0.33)
+        // the anchor is the page at the top of the view, so zooming keeps your line in place
+        const topPage = pageAt(top)
+        const tAt = layout[topPage]
+        if (tAt) {
+          anchor.current = { page: topPage, frac: Math.max(0, (top - tAt.top) / (tAt.h + GAP)) }
+          placed.current = `${topPage}:${tAt.top}:${tAt.h}`
+        }
+        if (p !== reported.current) { reported.current = p; onPageChange?.(p) }
+        fetchSizes([p - 2, p - 1, p, p + 1, p + 2, p + 3])
+      })
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => { el.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+  }, [layout, pageAt, onPageChange, fetchSizes])
+
+  // jumps from outside (contents, scrubber, search, bookmarks, keys)
+  useEffect(() => {
+    if (page === reported.current) return
+    reported.current = page
+    anchor.current = { page, frac: 0 }
+    scrollToPage(page, { smooth: Math.abs(page - pageAt(stageRef.current?.scrollTop || 0)) <= 3 })
+  }, [page, scrollToPage, pageAt])
+
+  useImperativeHandle(ref, () => ({
+    /** One screen down or up, keeping a few lines of overlap so nothing is missed. */
+    scrollScreen(dir) {
+      const el = stageRef.current
+      if (el) el.scrollBy({ top: (dir === 'next' ? 1 : -1) * el.clientHeight * 0.88, behavior: 'smooth' })
+    },
+    scrollToPage,
+  }), [scrollToPage])
+
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const onWheel = (e) => { if (e.ctrlKey) { e.preventDefault(); onZoomGesture?.(-e.deltaY) } }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [onZoomGesture])
+
+  const handleMouseUp = useSelectionHandling(stageRef, { tool, marks, onTextSelect, onMarkClick })
+
+  const lo = pageAt(Math.max(0, view.top - view.h * OVERSCAN))
+  const hi = pageAt(view.top + view.h * (1 + OVERSCAN))
+  const drawn = []
+  for (let p = lo; p <= hi; p++) drawn.push(p)
+
+  return (
+    <div
+      ref={stageRef}
+      className={`scroll-stage tool-${tool} theme-${pageTheme}`}
+      onMouseUp={handleMouseUp}
+      tabIndex={-1}
+    >
+      <div className="scroll-column" style={{ height: layout[0].height, width: zoom.mode === 'custom' ? layout[0].width : '100%' }}>
+        {drawn.map((p) => {
+          const at = layout[p]
+          return (
+            <div key={p} className="scroll-slot" style={{ top: at.top, height: at.h, width: at.w }}>
+              <FixedPage
+                doc={doc}
+                pageNo={p}
+                scale={at.scale}
+                side="single"
+                brightness={brightness}
+                marks={marks.filter((m) => m.page === p)}
+                pins={pins.filter((n) => n.page === p)}
+                keepsakes={bookmarks.filter((b) => b.page === p)}
+                isLast={p === total}
+                isFirst={p === 1}
+                finishedAt={finishedAt}
+                tool={tool}
+                turnable={false}
+                draftColor={draftColor}
+                selectedMarkId={selectedMarkId}
+                searchQuery={searchQuery}
+                onAreaMark={onAreaMark}
+                onPinPlace={onPinPlace}
+                onPinClick={onPinClick}
+                onKeepsakeClick={onKeepsakeClick}
+                inkStrokes={ink?.[p] || NO_INK}
+                onInkCommit={onInkCommit}
+                inkPrefs={inkPrefs}
+                inkActive={inkActive}
+                onPen={onPen}
+              />
+              <span className="scroll-page-no" aria-hidden="true">{p}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+})
+
+function clampPage(p, total) { return Math.min(total, Math.max(1, p)) }

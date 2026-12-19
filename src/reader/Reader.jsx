@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ListTree, Search, Highlighter, Bookmark, BookmarkCheck, Type, Timer, MoreHorizontal, ChevronLeft, ChevronRight,
   MousePointer2, SquareDashed, StickyNote, Camera, Maximize2, Minimize2, CheckCircle2, Keyboard, Command, Download, Undo2, Redo2,
-  Trash2, Pencil, ZoomIn, ZoomOut, Columns2, Square, BookOpenText, Shirt, Sun, Layers, X, PenLine, Hourglass, Clock3,
+  Trash2, Pencil, ZoomIn, ZoomOut, Columns2, Square, BookOpenText, Shirt, Sun, Layers, X, PenLine, Hourglass, Clock3, ScrollText,
 } from 'lucide-react'
 import { db, getSetting, saveSetting } from '../db/indexedDb'
 import { openDocument, makeThumbnail } from '../lib/docs'
@@ -13,7 +13,7 @@ import Popover, { usePopover } from '../ui/Popover'
 import CommandPalette, { ShortcutsHelp } from '../ui/CommandPalette'
 import { useHotkeys, MOD } from '../ui/hotkeys'
 import { bookmarkPresets } from '../data/botanicals.jsx'
-import FixedView from './FixedView'
+import FixedView, { ScrollView } from './FixedView'
 import ReflowView from './ReflowView'
 import SelectionMenu from './SelectionMenu'
 import { ContentsPanel, SearchPanel, MarksPanel } from './panels'
@@ -44,6 +44,7 @@ export default function Reader({ bookId, onHome }) {
   const [direction, setDirection] = useState(null)
   const [reflowLoc, setReflowLoc] = useState({ chapter: 0, page: 0, pages: 1, ratio: 0 })
   const reflowRef = useRef(null)
+  const scrollRef = useRef(null)
   const fixedRef = useRef(null)
   const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
 
@@ -149,7 +150,9 @@ export default function Reader({ bookId, onHome }) {
   const fixed = layout === 'fixed'
   const total = fixed ? doc?.pageCount || 1 : 0
   const phone = viewport.w < 700
-  const spread = !phone && (prefs.spread === 'auto' ? viewport.w > viewport.h && viewport.w >= 1000 : !!prefs.spread)
+  // Scroll: PDFs, comics and images as one continuous, vertically scrolling document
+  const scrollMode = fixed && prefs.flow === 'scroll'
+  const spread = !phone && !scrollMode && (prefs.spread === 'auto' ? viewport.w > viewport.h && viewport.w >= 1000 : !!prefs.spread)
 
   useEffect(() => {
     const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight })
@@ -339,6 +342,14 @@ export default function Reader({ bookId, onHome }) {
     else goPage(to, dir)
   }, [targetFor, prefs.effect, countAt, goPage])
 
+  // Scroll reading reports the page you're on as you go
+  const onScrollPage = useCallback((p) => {
+    turned.current = true
+    pageRef.current = p
+    setDirection(null)
+    setPage(p)
+  }, [])
+
   const onDragTurn = useCallback((dir) => {
     const to = targetFor(dir)
     if (to == null) return null
@@ -353,14 +364,16 @@ export default function Reader({ bookId, onHome }) {
     turned.current = true
     setSelTarget(null)
     if (!fixed) return reflowRef.current?.next()
+    if (scrollMode) return scrollRef.current?.scrollScreen('next')
     turnFixed('next')
-  }, [fixed, turnFixed])
+  }, [fixed, scrollMode, turnFixed])
 
   const prev = useCallback(() => {
     setSelTarget(null)
     if (!fixed) return reflowRef.current?.prev()
+    if (scrollMode) return scrollRef.current?.scrollScreen('prev')
     turnFixed('prev')
-  }, [fixed, turnFixed])
+  }, [fixed, scrollMode, turnFixed])
 
   /* Progress */
   const chapterSizes = useMemo(() => (doc?.chapters || []).map((c) => c.size || 1), [doc])
@@ -491,6 +504,7 @@ export default function Reader({ bookId, onHome }) {
     let accT = 0
     function onWheel(e) {
       if (e.ctrlKey) return
+      if (scrollMode) return
       if (fixed && zoom.mode !== 'page') return
       const now = Date.now()
       if (now - lock < 450) return
@@ -509,7 +523,7 @@ export default function Reader({ bookId, onHome }) {
     }
     el.addEventListener('wheel', onWheel, { passive: true })
     return () => { el.removeEventListener('wheel', onWheel) }
-  }, [doc, fixed, zoom.mode, next, prev])
+  }, [doc, fixed, scrollMode, zoom.mode, next, prev])
 
   /* ---------------------------------------------------------------- */
   /* Annotations + undo                                               */
@@ -860,6 +874,7 @@ export default function Reader({ bookId, onHome }) {
     n: () => { if (fixed) { setTool((t) => (t === 'pin' ? 'select' : 'pin')) } else { setMarksTab('notes'); setPanel('marks') } },
     a: () => fixed && setTool((t) => (t === 'area' ? 'select' : 'area')),
     d: () => setPrefs({ spread: !spread }),
+    v: () => fixed && setPrefs({ flow: scrollMode ? 'pages' : 'scroll' }),
     f: toggleFocus,
     '=': () => fixed && zoomBy(1.15), '+': () => fixed && zoomBy(1.15), '-': () => fixed && zoomBy(1 / 1.15), '0': () => setZoom({ mode: 'page', value: 1 }),
     'mod+z': () => (inkMode || inkBar ? inkUndo() : undo()), 'shift+mod+z': () => (inkMode || inkBar ? inkRedo() : redo()), 'mod+y': redo,
@@ -874,7 +889,7 @@ export default function Reader({ bookId, onHome }) {
       if (focusMode) { toggleFocus(); return }
       return false
     },
-  }, [next, prev, fixed, total, doc, selTarget, pinEdit, panel, tool, focusMode, prefs, markColor, undoStack, redoStack, currentBookmark, page, reflowLoc, inkMode, inkBar, inkUndo, inkRedo, toggleInk])
+  }, [next, prev, fixed, scrollMode, total, doc, selTarget, pinEdit, panel, tool, focusMode, prefs, markColor, undoStack, redoStack, currentBookmark, page, reflowLoc, inkMode, inkBar, inkUndo, inkRedo, toggleInk])
 
   const commands = useMemo(() => {
     if (!doc) return []
@@ -887,7 +902,8 @@ export default function Reader({ bookId, onHome }) {
       { id: 'export', label: 'Export annotations as Markdown', group: 'Annotate', icon: Download, run: exportMarkdown },
       { id: 'undo', label: 'Undo', group: 'Annotate', icon: Undo2, hint: `${MOD} Z`, run: undo },
       { id: 'redo', label: 'Redo', group: 'Annotate', icon: Redo2, hint: `⇧ ${MOD} Z`, run: redo },
-      { id: 'spread', label: spread ? 'One-page view' : 'Two-page view', group: 'View', icon: spread ? Square : Columns2, hint: 'D', run: () => setPrefs({ spread: !spread }) },
+      { id: 'spread', label: spread ? 'One-page view' : 'Two-page view', group: 'View', icon: spread ? Square : Columns2, hint: 'D', run: () => setPrefs({ spread: !spread, flow: 'pages' }) },
+      ...(fixed ? [{ id: 'flow', label: scrollMode ? 'Turn pages instead of scrolling' : 'Scroll continuously', group: 'View', icon: scrollMode ? BookOpenText : ScrollText, hint: 'V', run: () => setPrefs({ flow: scrollMode ? 'pages' : 'scroll' }) }] : []),
       { id: 'ink', label: inkMode ? 'Put the pen down' : 'Write on the page (pen)', group: 'Annotate', icon: PenLine, hint: 'P', run: toggleInk },
       { id: 'jacket', label: 'Book jacket', group: 'View', icon: Shirt, run: () => jacketPop.openAt(document.querySelector('[data-jacket-btn]')) },
       { id: 'focus', label: focusMode ? 'Leave focus mode' : 'Focus mode', group: 'View', icon: focusMode ? Minimize2 : Maximize2, hint: 'F', run: toggleFocus },
@@ -916,7 +932,7 @@ export default function Reader({ bookId, onHome }) {
     }))
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, fixed, toc, spread, focusMode, book, currentBookmark, inkMode])
+  }, [doc, fixed, toc, spread, scrollMode, focusMode, book, currentBookmark, inkMode])
 
   /* ---------------------------------------------------------------- */
   /* Render                                                           */
@@ -1066,6 +1082,11 @@ export default function Reader({ bookId, onHome }) {
         <button className={`icon-btn pen-toggle ${inkMode ? 'active' : ''}`} data-tip="Write on the page  P" data-tip-side="right" aria-label="Write on the page" aria-pressed={inkMode} onClick={toggleInk}><PenLine /></button>
         <span className="rail-sep hide-phone" />
         <button data-jacket-btn className={`icon-btn ${jacketPop.open ? 'active' : ''} hide-phone`} data-tip="Book jacket" data-tip-side="right" aria-label="Book jacket" onClick={jacketPop.toggle}><Shirt /></button>
+        {fixed && (
+          <button className={`icon-btn ${scrollMode ? 'active' : ''}`} data-tip={scrollMode ? 'Turn pages  V' : 'Scroll continuously  V'} data-tip-side="right" aria-label={scrollMode ? 'Turn pages' : 'Scroll continuously'} aria-pressed={scrollMode} onClick={() => setPrefs({ flow: scrollMode ? 'pages' : 'scroll' })}>
+            {scrollMode ? <BookOpenText /> : <ScrollText />}
+          </button>
+        )}
         <button className={`icon-btn ${display.open ? 'active' : ''}`} data-tip="Display" data-tip-side="right" aria-label="Display settings" onClick={display.toggle}><Type /></button>
         <button className={`icon-btn ${more.open ? 'active' : ''}`} data-tip="More" data-tip-side="right" aria-label="More options" onClick={more.toggle}><MoreHorizontal /></button>
       </nav>
@@ -1085,7 +1106,39 @@ export default function Reader({ bookId, onHome }) {
         {!doc && (
           <div className="reader-opening"><div className="opening-book skeleton" /><span className="hand">opening your book…</span></div>
         )}
-        {doc && fixed && (
+        {doc && fixed && scrollMode && (
+          <ScrollView
+            ref={scrollRef}
+            doc={doc}
+            page={page}
+            total={total}
+            zoom={zoom}
+            pageTheme={prefs.fixedTheme}
+            brightness={prefs.brightness}
+            marks={marks}
+            pins={pins}
+            bookmarks={bookmarks}
+            finishedAt={book?.finishedAt}
+            tool={tool}
+            draftColor={markColor}
+            selectedMarkId={selTarget?.mark?.id}
+            searchQuery={panel === 'search' ? searchQuery : ''}
+            onTextSelect={onTextSelect}
+            onMarkClick={onMarkClick}
+            onAreaMark={onAreaMark}
+            onPinPlace={onPinPlace}
+            onPinClick={onPinClick}
+            onZoomGesture={zoomGesture}
+            ink={ink}
+            onInkCommit={commitInk}
+            inkPrefs={inkPrefs}
+            inkActive={inkMode}
+            onPen={openInkBar}
+            onKeepsakeClick={(b, el) => setBmTarget({ bookmark: b, anchor: el })}
+            onPageChange={onScrollPage}
+          />
+        )}
+        {doc && fixed && !scrollMode && (
           <FixedView
             ref={fixedRef}
             doc={doc}
@@ -1141,7 +1194,7 @@ export default function Reader({ bookId, onHome }) {
             {keepsakeCorners}
           </ReflowView>
         )}
-        {doc && (
+        {doc && !scrollMode && (
           <>
             <button className="edge-nav prev" aria-label="Previous page" onClick={prev}><ChevronLeft /></button>
             <button className="edge-nav next" aria-label="Next page" onClick={next}><ChevronRight /></button>

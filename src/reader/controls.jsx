@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import InkLayer from '../lib/ink/InkLayer'
 import InkToolbar, { useInkPrefs } from '../lib/ink/InkToolbar'
 import { strokesToPng } from '../lib/ink/ink'
-import { Minus, Plus, ImagePlus, Play, Pause, RotateCcw, Columns2, Square, Maximize, MoveHorizontal, Sparkles, Flame, Clock3, Hourglass } from 'lucide-react'
+import { Minus, Plus, ImagePlus, Play, Pause, RotateCcw, Columns2, Square, Maximize, MoveHorizontal, Sparkles, Flame, Clock3, Hourglass, BookOpen, ScrollText } from 'lucide-react'
 import { JACKETS } from '../lib/jackets'
 import { bookmarkPresets, Keepsake } from '../data/botanicals.jsx'
 import { fmtDuration } from '../lib/study'
 
 export const DEFAULT_PREFS = {
   spread: 'auto',
+  flow: 'pages', // fixed layouts: 'pages' (turn) or 'scroll' (one continuous column)
   spreadCover: true,
   effect: 'curl',
   autoHide: false,
@@ -63,14 +64,20 @@ export function DisplayControls({ layout, prefs, setPrefs, zoom, setZoom, jacket
   const rf = prefs.reflow
   const setRf = (patch) => setPrefs({ reflow: { ...rf, ...patch } })
   const spreadVal = prefs.spread === 'auto' ? 'auto' : prefs.spread ? 'two' : 'one'
+  const scroll = layout === 'fixed' && prefs.flow === 'scroll'
   return (
     <div className="display-controls">
-      {!phone && (
+      {layout === 'fixed' && (
+        <Row label="Reading">
+          <Seg value={scroll ? 'scroll' : 'pages'} options={[['pages', 'Turn pages', BookOpen], ['scroll', 'Scroll', ScrollText]]} onChange={(v) => setPrefs({ flow: v })} />
+        </Row>
+      )}
+      {!phone && !scroll && (
         <Row label="Layout">
           <Seg value={spreadVal} options={[['one', 'One', Square], ['two', 'Two', Columns2], ['auto', 'Auto', Sparkles]]} onChange={(v) => setPrefs({ spread: v === 'auto' ? 'auto' : v === 'two' })} />
         </Row>
       )}
-      {layout === 'fixed' && spreadVal !== 'one' && !phone && (
+      {layout === 'fixed' && spreadVal !== 'one' && !phone && !scroll && (
         <label className="switch"><span>Cover page on its own</span><input type="checkbox" checked={prefs.spreadCover} onChange={(e) => setPrefs({ spreadCover: e.target.checked })} /></label>
       )}
 
@@ -79,7 +86,7 @@ export function DisplayControls({ layout, prefs, setPrefs, zoom, setZoom, jacket
           <Row label="Zoom">
             <Seg
               value={zoom.mode}
-              options={[['page', 'Fit page', Maximize], ['width', 'Fit width', MoveHorizontal], ['custom', `${Math.round((zoom.mode === 'custom' ? zoom.value : 1) * 100)}%`]]}
+              options={[['page', scroll ? 'Comfortable' : 'Fit page', Maximize], ['width', 'Fit width', MoveHorizontal], ['custom', `${Math.round((zoom.mode === 'custom' ? zoom.value : 1) * 100)}%`]]}
               onChange={(m) => setZoom(m === 'custom' ? { mode: 'custom', value: zoom.value || 1.25 } : { mode: m, value: 1 })}
             />
           </Row>
@@ -136,9 +143,9 @@ export function DisplayControls({ layout, prefs, setPrefs, zoom, setZoom, jacket
       <Row label="Book jacket">
         <JacketPicker jacket={jacket} setJacket={setJacket} onCustom={onCustomJacket} />
       </Row>
-      <Row label="Page turn">
+      {!scroll && <Row label="Page turn">
         <Seg value={prefs.effect} options={[['curl', 'Curl'], ['slide', 'Slide'], ['none', 'None']]} onChange={(v) => setPrefs({ effect: v })} />
-      </Row>
+      </Row>}
       <label className="switch"><span>Hide toolbar while reading</span><input type="checkbox" checked={prefs.autoHide} onChange={(e) => setPrefs({ autoHide: e.target.checked })} /></label>
     </div>
   )
