@@ -14,7 +14,7 @@ export default function Lockup({ className = '', ink = '#f6e8c8', title = 'Kaaga
       <path d={PAGE} fill={`url(#p${id})`} />
       <path d={K} transform={K_TRANSFORM} fill="#21170f" />
       <path d={FLAP} fill={`url(#f${id})`} />
-      {WORD.map((g, i) => <path key={i} d={g.d} transform={`translate(${g.x} ${BASELINE}) scale(${GLYPH_SCALE} ${-GLYPH_SCALE})`} fill={ink} />)}
+      {WORD.map((g, i) => <path key={i} className="lk-word" d={g.d} transform={`translate(${g.x} ${BASELINE}) scale(${GLYPH_SCALE} ${-GLYPH_SCALE})`} fill={ink} />)}
     </svg>
   )
 }

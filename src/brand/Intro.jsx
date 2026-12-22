@@ -33,7 +33,11 @@ export default function Intro({ onDone, onLeave }) {
 
   const leave = useCallback(() => {
     timers.current.forEach(clearTimeout)
-    setPhase((p) => { if (p !== 'leave') onLeave?.(); return 'leave' })
+    setPhase((p) => {
+      // tell the app after this render, not during it
+      if (p !== 'leave') queueMicrotask(() => onLeave?.())
+      return 'leave'
+    })
     timers.current = [window.setTimeout(finish, reduced ? 350 : 900)]
   }, [finish, reduced, onLeave])
 

@@ -22,6 +22,8 @@ import { recordStudy, flushStudy, studySummary, fmtDuration } from '../lib/study
 import { JACKETS, jacketClass, jacketStyle } from '../lib/jackets'
 import { Keepsake } from '../data/botanicals.jsx'
 import DeskBackdrop from '../ui/DeskBackdrop'
+import { einkCommands } from '../eink/EinkSwitch'
+import { useEink, useEinkDark, einkRefresh } from '../eink/eink'
 import { saveFile, setFullscreen } from '../lib/desktop'
 import InkToolbar, { useInkPrefs } from '../lib/ink/InkToolbar'
 import { colorCss, normalizeStyle, normRects } from './marks'
@@ -334,13 +336,28 @@ export default function Reader({ bookId, onHome }) {
     return spread ? leftPageOf(Math.max(1, left - (prefs.spreadCover && left === 2 ? 1 : 2))) : left - 1
   }, [spread, prefs.spreadCover, leftPageOf, total])
 
+  // e-ink has no animated page turn: the page simply redraws, with the panel's refresh blink
+  const [einkMode] = useEink()
+  const [einkDark] = useEinkDark()
+  const effect = einkMode !== 'off' ? 'none' : prefs.effect
+
   const turnFixed = useCallback((dir) => {
     const to = targetFor(dir)
     if (to == null) return
     const from = pageRef.current
-    if (prefs.effect === 'curl' && fixedRef.current && countAt(to) === countAt(from)) fixedRef.current.turn(dir, () => goPage(to, dir, true))
+    if (effect === 'curl' && fixedRef.current && countAt(to) === countAt(from)) fixedRef.current.turn(dir, () => goPage(to, dir, true))
     else goPage(to, dir)
-  }, [targetFor, prefs.effect, countAt, goPage])
+  }, [targetFor, effect, countAt, goPage])
+
+  // on e-ink every turn blinks the page; every sixth one clears the whole panel, like a real e-reader
+  const turns = useRef(0)
+  const turnKey = scrollMode ? null : fixed ? page : `${reflowLoc.chapter}:${reflowLoc.page}`
+  useEffect(() => {
+    if (einkMode === 'off' || turnKey == null) return
+    turns.current += 1
+    if (turns.current === 1) return
+    einkRefresh(turns.current % 6 === 0 ? 'full' : 'partial')
+  }, [turnKey, einkMode])
 
   // Scroll reading reports the page you're on as you go
   const onScrollPage = useCallback((p) => {
@@ -906,6 +923,7 @@ export default function Reader({ bookId, onHome }) {
       ...(fixed ? [{ id: 'flow', label: scrollMode ? 'Turn pages instead of scrolling' : 'Scroll continuously', group: 'View', icon: scrollMode ? BookOpenText : ScrollText, hint: 'V', run: () => setPrefs({ flow: scrollMode ? 'pages' : 'scroll' }) }] : []),
       { id: 'ink', label: inkMode ? 'Put the pen down' : 'Write on the page (pen)', group: 'Annotate', icon: PenLine, hint: 'P', run: toggleInk },
       { id: 'jacket', label: 'Book jacket', group: 'View', icon: Shirt, run: () => jacketPop.openAt(document.querySelector('[data-jacket-btn]')) },
+      ...einkCommands(),
       { id: 'focus', label: focusMode ? 'Leave focus mode' : 'Focus mode', group: 'View', icon: focusMode ? Minimize2 : Maximize2, hint: 'F', run: toggleFocus },
       { id: 'finish', label: book?.finishedAt ? 'Mark as unread' : 'Mark as finished', group: 'Book', icon: CheckCircle2, run: () => toggleFinished() },
       { id: 'home', label: 'Back to the desk', group: 'Book', icon: ArrowLeft, run: onHome },
@@ -932,7 +950,7 @@ export default function Reader({ bookId, onHome }) {
     }))
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, fixed, toc, spread, scrollMode, focusMode, book, currentBookmark, inkMode])
+  }, [doc, fixed, toc, spread, scrollMode, focusMode, book, currentBookmark, inkMode, einkMode, einkDark])
 
   /* ---------------------------------------------------------------- */
   /* Render                                                           */
@@ -1144,7 +1162,7 @@ export default function Reader({ bookId, onHome }) {
             doc={doc}
             pages={shownPages}
             direction={direction}
-            effect={prefs.effect}
+            effect={effect}
             zoom={zoom}
             pageTheme={prefs.fixedTheme}
             brightness={prefs.brightness}
@@ -1179,7 +1197,7 @@ export default function Reader({ bookId, onHome }) {
             initial={book?.location}
             prefs={prefs.reflow}
             spread={spread}
-            effect={prefs.effect}
+            effect={effect}
             marks={marks}
             selectedMarkId={selTarget?.mark?.id}
             onLocation={setReflowLoc}

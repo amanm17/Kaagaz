@@ -16,6 +16,7 @@ import { BookmarkArt, Keepsake, bookmarkPresets } from '../data/botanicals.jsx'
 import NotebookCreator from './NotebookCreator'
 import DeskBackdrop from '../ui/DeskBackdrop'
 import Lockup from '../brand/Lockup'
+import EinkSwitch, { einkCommands } from '../eink/EinkSwitch'
 import { GeneratedCover } from './art'
 import '../styles/library.css'
 
@@ -239,6 +240,7 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
     { id: 'nb', label: 'New notebook', group: 'Desk', icon: NotebookPen, hint: 'N', run: () => setCreator({ open: true, edit: null }) },
     { id: 'search', label: 'Search the library', group: 'Desk', icon: Search, hint: '/', run: () => searchRef.current?.focus() },
     { id: 'keys', label: 'Keyboard shortcuts', group: 'Help', icon: Keyboard, hint: '?', run: () => setHelpOpen(true) },
+    ...einkCommands(),
     ...(books || []).slice(0, 40).map((b) => ({ id: `b-${b.id}`, label: b.name, group: 'Open a book', icon: BookOpen, keywords: formatLabel(b.format), run: () => open({ ...b, itemType: 'book' }) })),
     ...notebooks.map((n) => ({ id: `n-${n.id}`, label: n.title, group: 'Open a notebook', icon: NotebookPen, run: () => open({ ...n, itemType: 'notebook' }) })),
   ]
@@ -262,6 +264,8 @@ export default function Library({ onOpenBook, onOpenNotebook }) {
           <Lockup className="lib-lockup" />
         </div>
         <div className="lib-nav-actions">
+          <EinkSwitch />
+          <span className="nav-sep" aria-hidden="true" />
           <button className="icon-btn" data-tip={`Commands  ${MOD}K`} aria-label="Command palette" onClick={() => setPaletteOpen(true)}><Command /></button>
           <button className="icon-btn" data-tip="Shortcuts  ?" aria-label="Keyboard shortcuts" onClick={() => setHelpOpen(true)}><Keyboard /></button>
           <button className={`icon-btn ${bgPop.open ? 'active' : ''}`} data-tip="Desk background" aria-label="Desk background" onClick={bgPop.toggle}><Palette /></button>

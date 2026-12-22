@@ -20,6 +20,8 @@ import FreeBlocks from './FreeBlocks'
 import { migrateLegacyHtml } from './migrate'
 import { PAGE_TYPES, PAGE_SHADES } from './constants'
 import NotebookCreator from '../library/NotebookCreator'
+import { einkCommands } from '../eink/EinkSwitch'
+import { useEink, useEinkDark } from '../eink/eink'
 import '../styles/covers.css'
 import '../styles/notebook.css'
 
@@ -379,6 +381,8 @@ export default function NotebookEditor({ notebookId, onHome }) {
     escape: () => { if (inkMode || inkBar) { setInkMode(false); setInkBar(false); return } if (selectedBlock) { setSelectedBlock(null); return } if (pagesOpen) { setPagesOpen(false); return } if (focusMode) { setFocusMode(false); return } return false },
   }, [page, count, spread, activeEditor, selectedBlock, pagesOpen, focusMode, inkMode, inkBar, inkUndo, inkRedo, toggleInk])
 
+  const [einkMode] = useEink()
+  const [einkDark] = useEinkDark()
   const commands = useMemo(() => [
     { id: 'add', label: 'Add a page after this one', group: 'Pages', icon: Plus, hint: `⇧${MOD} ↵`, run: () => addPage(page) },
     { id: 'dup', label: 'Duplicate this page', group: 'Pages', icon: Copy, run: duplicatePage },
@@ -394,7 +398,8 @@ export default function NotebookEditor({ notebookId, onHome }) {
     { id: 'home', label: 'Back to the desk', group: 'Notebook', icon: ArrowLeft, run: onHome },
     { id: 'keys', label: 'Keyboard shortcuts', group: 'Help', icon: Keyboard, hint: '?', run: () => setHelpOpen(true) },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [page, spread, focusMode, notebook, pages, count, inkMode])
+    ...einkCommands(),
+  ], [page, spread, focusMode, notebook, pages, count, inkMode, einkMode, einkDark])
 
   if (!notebook) {
     return <div className="route-loading"><span className="hand">opening your notebook…</span></div>

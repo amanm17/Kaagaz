@@ -1,9 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { FeedbackProvider } from './ui/feedback'
 import Library from './library/Library'
 import { db } from './db/indexedDb'
 import { listenForOpenedBooks, isDesktopApp } from './lib/desktop'
 import Intro, { shouldPlayIntro } from './brand/Intro'
+import EinkRefresh from './eink/EinkRefresh'
+import { einkRefresh, installEinkHotkey } from './eink/eink'
 import { importFiles } from './lib/importBooks'
 
 const Reader = lazy(() => import('./reader/Reader'))
@@ -17,6 +19,13 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = 'walnut'
   }, [])
+  useEffect(() => installEinkHotkey(), [])
+  // on e-ink, moving between the desk, a book and a notebook is a full-screen refresh
+  const firstRoute = useRef(true)
+  useEffect(() => {
+    if (firstRoute.current) { firstRoute.current = false; return }
+    einkRefresh('full')
+  }, [route.view, route.bookId, route.id])
 
   // Keep the browser's back button / iPad swipe-back meaningful
   useEffect(() => {
@@ -51,6 +60,7 @@ export default function App() {
   return (
     <FeedbackProvider>
       {isDesktopApp && <div className="app-drag-strip" data-tauri-drag-region aria-hidden="true" />}
+      <EinkRefresh />
       {intro && <Intro onLeave={() => setArrive(true)} onDone={() => setIntro(false)} />}
       <div className={arrive ? 'app-arrive' : undefined} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setArrive(false) }}>
       <Suspense fallback={<div className="route-loading"><span className="hand">opening…</span></div>}>

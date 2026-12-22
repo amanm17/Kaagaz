@@ -410,6 +410,9 @@ const OVERSCAN = 1.5 // screens of pages kept drawn above and below the view
  * under another like a long document; only those near the view are drawn,
  * so a 900-page PDF scrolls as lightly as a 9-page one.
  */
+const LETTER = { width: 612, height: 792 }
+const sameView = (a, b) => a.top === b.top && a.h === b.h
+
 export const ScrollView = forwardRef(function ScrollView({
   doc, page, total, zoom, pageTheme, brightness, marks, pins, bookmarks, finishedAt,
   tool, draftColor, selectedMarkId, searchQuery, onTextSelect, onMarkClick, onAreaMark, onPinPlace, onPinClick, onZoomGesture,
@@ -461,7 +464,8 @@ export const ScrollView = forwardRef(function ScrollView({
   const narrow = box.w < 600
   const padX = narrow ? 8 : 32
   const padY = narrow ? 14 : 28
-  const fallback = sizes[page] || sizes[1] || { width: 612, height: 792 }
+  // a stable stand-in until a page's real size arrives (a fresh object each render would re-run the layout forever)
+  const fallback = sizes[page] || sizes[1] || LETTER
   const layout = useMemo(() => {
     const out = new Array(total + 1)
     const avail = Math.max(200, box.w - padX * 2)
@@ -511,7 +515,8 @@ export const ScrollView = forwardRef(function ScrollView({
     }
     placed.current = key
     restoring.current = false
-    setView({ top: el.scrollTop, h: el.clientHeight })
+    const next = { top: el.scrollTop, h: el.clientHeight }
+    setView((v) => (sameView(v, next) ? v : next))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout])
 

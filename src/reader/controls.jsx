@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import InkLayer from '../lib/ink/InkLayer'
 import InkToolbar, { useInkPrefs } from '../lib/ink/InkToolbar'
 import { strokesToPng } from '../lib/ink/ink'
+import EinkSwitch from '../eink/EinkSwitch'
+import { useEink } from '../eink/eink'
 import { Minus, Plus, ImagePlus, Play, Pause, RotateCcw, Columns2, Square, Maximize, MoveHorizontal, Sparkles, Flame, Clock3, Hourglass, BookOpen, ScrollText } from 'lucide-react'
 import { JACKETS } from '../lib/jackets'
 import { bookmarkPresets, Keepsake } from '../data/botanicals.jsx'
@@ -65,8 +67,12 @@ export function DisplayControls({ layout, prefs, setPrefs, zoom, setZoom, jacket
   const setRf = (patch) => setPrefs({ reflow: { ...rf, ...patch } })
   const spreadVal = prefs.spread === 'auto' ? 'auto' : prefs.spread ? 'two' : 'one'
   const scroll = layout === 'fixed' && prefs.flow === 'scroll'
+  const [eink] = useEink()
   return (
     <div className="display-controls">
+      <Row label="Screen">
+        <EinkSwitch />
+      </Row>
       {layout === 'fixed' && (
         <Row label="Reading">
           <Seg value={scroll ? 'scroll' : 'pages'} options={[['pages', 'Turn pages', BookOpen], ['scroll', 'Scroll', ScrollText]]} onChange={(v) => setPrefs({ flow: v })} />
@@ -143,7 +149,8 @@ export function DisplayControls({ layout, prefs, setPrefs, zoom, setZoom, jacket
       <Row label="Book jacket">
         <JacketPicker jacket={jacket} setJacket={setJacket} onCustom={onCustomJacket} />
       </Row>
-      {!scroll && <Row label="Page turn">
+      {!scroll && eink !== 'off' && <p className="eink-note">Pages redraw with an e-ink refresh instead of a page turn.</p>}
+      {!scroll && eink === 'off' && <Row label="Page turn">
         <Seg value={prefs.effect} options={[['curl', 'Curl'], ['slide', 'Slide'], ['none', 'None']]} onChange={(v) => setPrefs({ effect: v })} />
       </Row>}
       <label className="switch"><span>Hide toolbar while reading</span><input type="checkbox" checked={prefs.autoHide} onChange={(e) => setPrefs({ autoHide: e.target.checked })} /></label>

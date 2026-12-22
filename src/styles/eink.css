@@ -1,0 +1,230 @@
+/* ================= E-ink mode =================
+ * html[data-eink="mono"]  — black ink on grey paper, like a Kindle or Kobo
+ * html[data-eink="color"] — the same, with the muted, grainy colour of a Kaleido screen
+ */
+html[data-eink] {
+  --eink-rgb: 0, 0, 0;
+  --page-bg: #f4f2ec;
+  --canvas: #e6e4dd;
+  --card: #efede7;
+  --card-2: #e3e1da;
+  --band: rgba(var(--eink-rgb), 0.05);
+  --sunk: rgba(var(--eink-rgb), 0.05);
+  --ink: #141414;
+  --ink-soft: #2a2a2a;
+  --muted: #5b5b58;
+  --rule: rgba(var(--eink-rgb), 0.18);
+  --rule-strong: rgba(var(--eink-rgb), 0.5);
+  --outline: #1a1a1a;
+  --accent: #141414;
+  --accent-ink: #141414;
+  --accent-soft: rgba(var(--eink-rgb), 0.08);
+  --brass: #2a2a2a;
+  --brass-hi: #3c3c3c;
+  --paper: #f2f0ea;
+  --paper-soft: #e9e7e0;
+  --paper-ink: #111;
+  --danger: #111;
+  --success: #111;
+  --scrim: rgba(230, 228, 221, 0.78);
+  --glass: #efede7;
+  --glass-strong: #f2f0ea;
+  --shadow-sm: none;
+  --shadow-card: none;
+  --shadow-pop: none;
+  --shadow-page: none;
+  --desk: #e6e4dd;
+  color-scheme: light;
+  filter: grayscale(1) contrast(1.04);
+}
+/* dark e-ink: light ink on a black panel, like an e-reader's dark mode */
+html[data-eink][data-eink-dark] {
+  --eink-rgb: 255, 255, 255;
+  --page-bg: #121212;
+  --canvas: #0c0c0c;
+  --card: #161616;
+  --card-2: #1d1d1d;
+  --ink: #e9e7e1;
+  --ink-soft: #d6d4ce;
+  --muted: #9a9893;
+  --outline: #d8d6d0;
+  --accent: #e9e7e1;
+  --accent-ink: #e9e7e1;
+  --brass: #cfcdc7;
+  --brass-hi: #e0ded8;
+  --paper: #141414;
+  --paper-soft: #1b1b1b;
+  --paper-ink: #e9e7e1;
+  --danger: #e9e7e1;
+  --success: #e9e7e1;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --glass: #161616;
+  --glass-strong: #121212;
+  --desk: #0c0c0c;
+  color-scheme: dark;
+}
+html[data-eink='color'][data-eink-dark] {
+  --accent: #d0897a;
+  --accent-ink: #dc9a8b;
+  --accent-soft: rgba(208, 137, 122, 0.16);
+  --brass: #c4ab78;
+  --brass-hi: #d4bd8c;
+  --danger: #d0897a;
+  --success: #8fb38f;
+}
+html[data-eink][data-eink-dark] body::after { mix-blend-mode: screen; opacity: 0.07; filter: invert(1); }
+/* pages print light-on-dark; colours keep their hue */
+/* text pages (PDFs) print light-on-dark; pictures stay pictures, just dimmed, as on a real e-reader */
+html[data-eink][data-eink-dark] .kz-page canvas { mix-blend-mode: normal; filter: invert(0.92) hue-rotate(180deg) contrast(1.05) !important; }
+html[data-eink][data-eink-dark] .kz-page img { mix-blend-mode: normal; filter: brightness(0.82) contrast(1.05) !important; }
+html[data-eink][data-eink-dark] .nb-page { filter: invert(0.92) hue-rotate(180deg); }
+
+html[data-eink='color']:not([data-eink-dark]) {
+  --accent: #8b3d30;
+  --accent-ink: #7a3328;
+  --accent-soft: rgba(139, 61, 48, 0.13);
+  --brass: #7a6232;
+  --brass-hi: #8e7646;
+  --danger: #8b3d30;
+  --success: #4c6a4d;
+}
+html[data-eink='color'] { filter: saturate(0.62) contrast(0.97) brightness(1.01); }
+html[data-eink='color'][data-eink-dark] { filter: saturate(0.7) contrast(0.98); }
+
+/* paper grain over everything, the way an e-ink film looks up close */
+html[data-eink] body::after {
+  content: ''; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.13; mix-blend-mode: multiply;
+}
+
+/* e-ink has no soft light: no shadows, blur, glow or translucency; things switch, they don't glide */
+html[data-eink] *, html[data-eink] *::before, html[data-eink] *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  animation-timing-function: steps(3, jump-end) !important;
+  scroll-behavior: auto !important;
+}
+html[data-eink] .garden-item, html[data-eink] .ambient, html[data-eink] .kz-intro-dust i, html[data-eink] .keepsake-corner:hover { animation: none !important; }
+
+/* surfaces: flat paper panels with a fine ink rule */
+html[data-eink] body { background: var(--canvas); }
+html[data-eink] .desk-layer, html[data-eink] .reader > .desk-backdrop .desk-layer { background: var(--canvas) !important; }
+html[data-eink] .reader::before, html[data-eink] .library::before { display: none; }
+html[data-eink] .lib-nav { background: var(--canvas); border-bottom: 1.5px solid var(--ink); }
+html[data-eink] .hero-card, html[data-eink] .continue-card, html[data-eink] .study-card,
+html[data-eink] .rd-cloud, html[data-eink] .rd-timer, html[data-eink] .rd-rail, html[data-eink] .rd-zoom, html[data-eink] .reader-foot,
+html[data-eink] .popover, html[data-eink] .menu, html[data-eink] .side-panel, html[data-eink] .modal, html[data-eink] .toast,
+html[data-eink] .ink-bar, html[data-eink] .nb-bar, html[data-eink] .nb-toolbar, html[data-eink] .nb-foot, html[data-eink] .sel-menu {
+  background: var(--card) !important; border: 1.5px solid var(--ink) !important;
+}
+html[data-eink] .hero-card::before, html[data-eink] .hero-card::after { border-color: var(--rule-strong) !important; }
+html[data-eink] .toast { color: var(--ink); }
+html[data-eink] .rd-pct, html[data-eink] .finish-bubble, html[data-eink] .segmented button.active,
+html[data-eink] .bm-tabs button.active, html[data-eink] .icon-btn.active, html[data-eink] .pen-toggle.active, html[data-eink] .timer-presets button.active {
+  background: var(--ink) !important; color: var(--paper) !important; border-color: var(--ink) !important;
+}
+html[data-eink="color"] .rd-pct, html[data-eink='color'] .segmented button.active { background: var(--accent) !important; }
+html[data-eink] .btn:not(.primary), html[data-eink] .icon-btn { border-color: var(--ink); }
+html[data-eink] .rd-home { background: var(--paper); border: 1.5px solid var(--ink); }
+html[data-eink] .rd-ring circle { fill: var(--paper); stroke: var(--rule-strong); }
+html[data-eink] .rd-ring circle.fill { stroke: var(--ink); }
+html[data-eink] .scrubber input::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--ink) var(--fill), rgba(var(--eink-rgb), 0.15) var(--fill)); }
+html[data-eink] .scrubber input::-webkit-slider-thumb { background: var(--paper); border: 2px solid var(--ink); }
+html[data-eink] .tool-switch { background: transparent !important; }
+
+/* the library */
+html[data-eink] .wordmark, html[data-eink] .hero-card h1 { color: var(--ink); }
+html[data-eink] .shelf-cover { outline: 1.5px solid var(--ink); }
+html[data-eink] .finished-seal { background: var(--ink) !important; color: var(--paper) !important; }
+html[data-eink] .study-bar > span, html[data-eink] .progress-line > span { background: var(--ink) !important; }
+html[data-eink='color'] .study-bar > span, html[data-eink='color'] .progress-line > span { background: var(--accent) !important; }
+
+/* book pages: printed in ink on paper */
+html[data-eink] .kz-page { background: var(--page-bg); outline: 1.5px solid var(--ink); }
+html[data-eink] .kz-page canvas, html[data-eink] .kz-page img { mix-blend-mode: multiply; }
+html[data-eink='mono'] .kz-page canvas, html[data-eink='mono'] .kz-page img { filter: contrast(1.18) brightness(1.02); }
+html[data-eink] .reflow-sheet { --sheet-bg: var(--page-bg); --sheet-ink: var(--ink); outline: 1.5px solid var(--ink); background-image: none !important; }
+html[data-eink] .scroll-slot > .kz-page { box-shadow: none; }
+/* a new page draws in from the top in a few bands, like an e-ink refresh */
+html[data-eink] .kz-page canvas, html[data-eink] .kz-page img { animation: eink-draw .32s steps(4, jump-end) both !important; }
+@keyframes eink-draw { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* notebooks */
+html[data-eink] .notebook-shell { background: var(--canvas) !important; }
+html[data-eink] .nb-page { outline: 1.5px solid var(--ink); }
+
+/* the opening title on e-ink */
+html[data-eink] .kz-intro { background: var(--canvas); color: var(--ink); }
+html[data-eink] .kz-intro-glow { display: none; }
+html[data-eink] .kzi-letter { fill: var(--ink); }
+html[data-eink] .kzi-by { fill: var(--muted); }
+html[data-eink] .kz-intro-lockup .kzi-page { filter: none; stroke: var(--ink); stroke-width: 3; }
+
+/* the refresh flash: black, then white, then the new screen */
+.eink-flash { position: fixed; inset: 0; z-index: 2147483600; pointer-events: none; animation: eink-flash .26s steps(1, end) both; }
+@keyframes eink-flash { 0% { background: #111; } 35% { background: #f2f0ea; } 70% { background: #111; opacity: .5; } 100% { background: transparent; } }
+.eink-flash.partial { animation: eink-partial .12s steps(1, end) both; mix-blend-mode: difference; }
+@keyframes eink-partial { 0% { background: #fff; } 100% { background: transparent; } }
+
+/* ================= the e-ink switch ================= */
+.eink-switch {
+  --stop: 74px; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: var(--stop);
+  height: 34px; padding: 3px; border-radius: 99px; border: 1px solid var(--outline);
+  background: rgba(0, 0, 0, 0.28); isolation: isolate;
+}
+.eink-switch.compact { --stop: 30px; }
+.es-track { position: absolute; inset: 3px; pointer-events: none; z-index: -1; }
+.es-knob {
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--stop); border-radius: 99px;
+  transform: translateX(calc(var(--i) * 100%));
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.34s var(--ease-spring), background 0.2s;
+}
+.es-stop {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 99px;
+  font: 600 11px/1 var(--sans); letter-spacing: 0.02em; color: var(--muted); transition: color 0.2s;
+}
+.es-stop[aria-checked='true'] { color: var(--paper-ink); }
+.es-stop i { width: 11px; height: 11px; border-radius: 3px; flex: none; border: 1px solid currentColor; }
+.es-off i { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8a5a36, #3a2114); border-color: rgba(0, 0, 0, 0.35); }
+.es-mono i { background: linear-gradient(90deg, #141414 50%, #eceae4 50%); border-color: #141414; }
+.es-color i { background: conic-gradient(#a8574a 0 25%, #c8a54a 0 50%, #4f7a5a 0 75%, #4b6a92 0); border-color: rgba(var(--eink-rgb), 0.5); }
+.nav-sep { width: 1px; height: 22px; background: var(--rule-strong); margin: 0 4px; }
+
+html[data-eink] .eink-switch { background: var(--paper); border: 1.5px solid var(--ink); }
+html[data-eink] .es-knob { background: var(--ink); }
+html[data-eink='color'] .es-knob { background: var(--accent); }
+html[data-eink] .es-stop[aria-checked='true'] { color: var(--paper); }
+html[data-eink] .es-knob { transition: transform 0.24s steps(3, jump-end) !important; transition-duration: 0.24s !important; }
+html[data-eink] .lib-lockup { filter: none; }
+html[data-eink] .kz-lockup .lk-word { fill: var(--ink); }
+html[data-eink] .btn.primary > span, html[data-eink] .btn.accent > span { background: var(--ink) !important; color: var(--paper) !important; }
+html[data-eink='color'] .btn.primary > span, html[data-eink='color'] .btn.accent > span { background: var(--accent) !important; }
+html[data-eink] .btn.primary, html[data-eink] .btn.accent { background: transparent !important; }
+
+.eink-dark-btn {
+  width: 34px; height: 34px; margin-left: 6px; display: inline-grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid var(--ink); color: var(--ink); background: var(--paper);
+}
+.eink-dark-btn[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.eink-dark-btn svg { width: 16px; height: 16px; }
+.eink-switch-wrap { display: inline-flex; align-items: center; }
+.eink-note { margin: 4px 0 8px; font: 500 12px/1.45 var(--sans); color: var(--muted); }
+.display-controls .eink-switch-wrap { display: flex; width: 100%; }
+.display-controls .eink-switch { flex: 1; grid-auto-columns: 1fr; }
+.display-controls .es-knob { width: calc(100% / 3); }
+.display-controls .es-stop { font-size: 10.5px; gap: 4px; }
+.display-controls .es-stop i { display: none; }
+@media (max-width: 720px) {
+  .lib-nav .eink-switch { --stop: 32px; }
+  .lib-nav .es-stop span { display: none; }
+  .lib-nav .eink-dark-btn { width: 32px; height: 32px; margin-left: 4px; }
+  .lib-nav .nav-sep, .lib-nav [aria-label='Keyboard shortcuts'] { display: none; }
+  .lib-nav .lib-lockup { height: 32px; }
+}
