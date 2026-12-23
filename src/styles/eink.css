@@ -173,27 +173,30 @@ html[data-eink] .kz-intro-lockup .kzi-page { filter: none; stroke: var(--ink); s
 
 /* ================= the e-ink switch ================= */
 .eink-switch {
-  --stop: 74px; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: var(--stop);
+  /* every stop is as wide as the widest label, so the knob has the same breathing room on each */
+  position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   height: 34px; padding: 3px; border-radius: 99px; border: 1px solid var(--outline);
   background: rgba(0, 0, 0, 0.28); isolation: isolate;
 }
-.eink-switch.compact { --stop: 30px; }
+.eink-switch.compact .es-stop { padding: 0 9px; }
+.eink-switch.compact .es-stop span { display: none; }
 .es-track { position: absolute; inset: 3px; pointer-events: none; z-index: -1; }
 .es-knob {
-  position: absolute; top: 0; bottom: 0; left: 0; width: var(--stop); border-radius: 99px;
+  position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% / 3); border-radius: 99px;
   transform: translateX(calc(var(--i) * 100%));
   background: linear-gradient(180deg, var(--brass-hi), var(--brass));
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.34s var(--ease-spring), background 0.2s;
 }
 .es-stop {
+  padding: 0 14px; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 99px;
   font: 600 11px/1 var(--sans); letter-spacing: 0.02em; color: var(--muted); transition: color 0.2s;
 }
 .es-stop[aria-checked='true'] { color: var(--paper-ink); }
 .es-stop i { width: 11px; height: 11px; border-radius: 3px; flex: none; border: 1px solid currentColor; }
 .es-off i { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8a5a36, #3a2114); border-color: rgba(0, 0, 0, 0.35); }
-.es-mono i { background: linear-gradient(90deg, #141414 50%, #eceae4 50%); border-color: #141414; }
+.es-mono i { background: linear-gradient(90deg, #141414 50%, #eceae4 50%); border-color: currentColor; }
 .es-color i { background: conic-gradient(#a8574a 0 25%, #c8a54a 0 50%, #4f7a5a 0 75%, #4b6a92 0); border-color: rgba(var(--eink-rgb), 0.5); }
 .nav-sep { width: 1px; height: 22px; background: var(--rule-strong); margin: 0 4px; }
 
@@ -217,12 +220,11 @@ html[data-eink] .btn.primary, html[data-eink] .btn.accent { background: transpar
 .eink-switch-wrap { display: inline-flex; align-items: center; }
 .eink-note { margin: 4px 0 8px; font: 500 12px/1.45 var(--sans); color: var(--muted); }
 .display-controls .eink-switch-wrap { display: flex; width: 100%; }
-.display-controls .eink-switch { flex: 1; grid-auto-columns: 1fr; }
-.display-controls .es-knob { width: calc(100% / 3); }
-.display-controls .es-stop { font-size: 10.5px; gap: 4px; }
+.display-controls .eink-switch { flex: 1; }
+.display-controls .es-stop { font-size: 10.5px; gap: 4px; padding: 0 6px; }
 .display-controls .es-stop i { display: none; }
 @media (max-width: 720px) {
-  .lib-nav .eink-switch { --stop: 32px; }
+  .lib-nav .es-stop { padding: 0 9px; }
   .lib-nav .es-stop span { display: none; }
   .lib-nav .eink-dark-btn { width: 32px; height: 32px; margin-left: 4px; }
   .lib-nav .nav-sep, .lib-nav [aria-label='Keyboard shortcuts'] { display: none; }
